@@ -1,4 +1,4 @@
-package com.billp.onepiecetcgmanager.ui.theme
+package com.billp.onepiecetcgmanager.core.designsystem
 
 import androidx.compose.ui.graphics.Color
 
