@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.feature.settings
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,10 +18,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     )
 }
 
-@Preview(showBackground = true)
+@Preview
 @Composable
 private fun SettingsScreenPreview() {
     OnePieceTCGManagerTheme {
-        SettingsScreen()
+        Surface { SettingsScreen() }
     }
 }
