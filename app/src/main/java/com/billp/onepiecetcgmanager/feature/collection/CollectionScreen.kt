@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.feature.collection
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,10 +18,10 @@ fun CollectionScreen(modifier: Modifier = Modifier) {
     )
 }
 
-@Preview(showBackground = true)
+@Preview
 @Composable
 private fun CollectionScreenPreview() {
     OnePieceTCGManagerTheme {
-        CollectionScreen()
+        Surface { CollectionScreen() }
     }
 }
