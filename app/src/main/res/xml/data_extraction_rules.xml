@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Backup rules for Android 12 (API 31) and higher.
+   V1 keeps personal collection data on the device (see PROJECT_PLAN.md),
+   so nothing is uploaded to cloud backup. Direct device-to-device
+   transfer is not cloud backup and stays enabled with default rules.
+   Android 11 and lower use backup_rules.xml instead.
+   See https://developer.android.com/about/versions/12/backup-restore
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+</data-extraction-rules>
