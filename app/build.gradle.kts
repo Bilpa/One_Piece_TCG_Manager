@@ -6,7 +6,9 @@ plugins {
 android {
     namespace = "com.billp.onepiecetcgmanager"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
