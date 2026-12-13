@@ -1,4 +1,4 @@
-package com.billp.onepiecetcgmanager.ui.theme
+package com.billp.onepiecetcgmanager.core.designsystem
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

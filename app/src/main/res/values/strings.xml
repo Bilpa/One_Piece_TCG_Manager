@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">One Piece TCG Manager</string>
+
+    <!-- Top-level navigation -->
+    <string name="nav_collection">Collection</string>
+    <string name="nav_catalog">Catalog</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Placeholder screens (Milestone 0 navigation skeleton) -->
+    <string name="collection_placeholder">Your collection will appear here.</string>
+    <string name="catalog_placeholder">The card catalog will appear here.</string>
+    <string name="settings_placeholder">Settings will appear here.</string>
 </resources>

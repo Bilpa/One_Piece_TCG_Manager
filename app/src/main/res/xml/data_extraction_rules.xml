@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?><!--
    Backup rules for Android 12 (API 31) and higher.
-   V1 keeps personal collection data on the device (see PROJECT_PLAN.md),
+   V1 keeps personal collection data on the device,
    so nothing is uploaded to cloud backup. Direct device-to-device
    transfer is not cloud backup and stays enabled with default rules.
    Android 11 and lower use backup_rules.xml instead.
