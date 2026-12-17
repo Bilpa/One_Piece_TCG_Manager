@@ -1,8 +1,8 @@
 package com.billp.onepiecetcgmanager.data.images
 
 import com.billp.onepiecetcgmanager.core.common.di.IoDispatcher
+import com.billp.onepiecetcgmanager.core.network.executeCancellable
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -27,16 +27,10 @@ class OkHttpImageDownloader @Inject constructor(
 
     override suspend fun download(url: String, destination: File): Unit = withContext(ioDispatcher) {
         val httpUrl = url.toHttpUrlOrNull() ?: throw IOException("Not an HTTP URL: $url")
-        val call = client.newCall(Request.Builder().url(httpUrl).build())
-        // Stops the transfer when the coroutine is cancelled, for example when the work is stopped.
-        val cancellation = coroutineContext.job.invokeOnCompletion { call.cancel() }
-        try {
-            call.execute().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-                destination.sink().buffer().use { it.writeAll(response.body.source()) }
-            }
-        } finally {
-            cancellation.dispose()
+        // Cancellation, for example when the work is stopped, stops the transfer.
+        client.newCall(Request.Builder().url(httpUrl).build()).executeCancellable { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+            destination.sink().buffer().use { it.writeAll(response.body.source()) }
         }
     }
 }

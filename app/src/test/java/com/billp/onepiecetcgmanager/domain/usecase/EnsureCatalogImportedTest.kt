@@ -46,7 +46,7 @@ class EnsureCatalogImportedTest {
                 },
             ),
         )
-        val ensureImported = EnsureCatalogImported(repository)
+        val ensureImported = EnsureCatalogImported(repository, CatalogImportLock())
 
         val results = ensureImported()
 
@@ -64,7 +64,7 @@ class EnsureCatalogImportedTest {
                 CardLanguage.JAPANESE to { imported(CardLanguage.JAPANESE) },
             ),
         )
-        val ensureImported = EnsureCatalogImported(repository)
+        val ensureImported = EnsureCatalogImported(repository, CatalogImportLock())
 
         val results = ensureImported()
 
@@ -92,7 +92,7 @@ class EnsureCatalogImportedTest {
                 CardLanguage.JAPANESE to { imported(CardLanguage.JAPANESE) },
             ),
         ).apply { gate = CompletableDeferred() }
-        val ensureImported = EnsureCatalogImported(repository)
+        val ensureImported = EnsureCatalogImported(repository, CatalogImportLock())
 
         ensureImported.status.test {
             assertEquals(CatalogImportStatus.Idle, awaitItem())

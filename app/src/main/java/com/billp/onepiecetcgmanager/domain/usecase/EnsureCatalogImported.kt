@@ -8,8 +8,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,15 +19,18 @@ import javax.inject.Singleton
 @Singleton
 class EnsureCatalogImported @Inject constructor(
     private val repository: CatalogImportRepository,
+    private val importLock: CatalogImportLock,
 ) {
-    private val mutex = Mutex()
     private val mutableStatus = MutableStateFlow<CatalogImportStatus>(CatalogImportStatus.Idle)
 
     /** The latest import's progress, for loading and error UI. */
     val status: StateFlow<CatalogImportStatus> = mutableStatus.asStateFlow()
 
-    /** Concurrent calls run one after the other; a later call finds the catalog up to date. */
-    suspend operator fun invoke(): List<CatalogImportResult> = mutex.withLock {
+    /**
+     * Runs after any other import, including a catalog update; a later call finds the catalog up
+     * to date.
+     */
+    suspend operator fun invoke(): List<CatalogImportResult> = importLock.withLock {
         mutableStatus.value = CatalogImportStatus.Importing
         try {
             val results = CardLanguage.entries.map { language -> importLanguage(language) }

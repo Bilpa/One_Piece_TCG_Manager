@@ -3,10 +3,9 @@ package com.billp.onepiecetcgmanager.data.catalog
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import kotlinx.serialization.json.Json
 import java.io.FileNotFoundException
-import javax.inject.Inject
 
 /** Reads and parses Punk Records snapshot files from a [CatalogSnapshotSource]. */
-class PunkRecordsSnapshotReader @Inject constructor(
+class PunkRecordsSnapshotReader(
     private val source: CatalogSnapshotSource,
 ) {
     private val json = Json { ignoreUnknownKeys = true }

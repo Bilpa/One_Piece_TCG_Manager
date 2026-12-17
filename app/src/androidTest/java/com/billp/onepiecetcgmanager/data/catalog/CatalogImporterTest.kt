@@ -58,7 +58,7 @@ class CatalogImporterTest {
     private val database = inMemoryDatabase()
     private val source = FakeSnapshotSource()
     private val importer = CatalogImporter(
-        PunkRecordsSnapshotReader(source),
+        source,
         database.cardDao(),
         database.cardSetDao(),
         database.catalogVersionDao(),
@@ -146,6 +146,28 @@ class CatalogImporterTest {
         source.setSnapshot("english", 3000, mapOf("01" to listOf("OP01-001", "OP01-002", "OP01-003")))
         importer.importSnapshot(CardLanguage.ENGLISH)
         assertEquals(false, catalog.getCard("en:OP01-002")!!.isArchived)
+    }
+
+    @Test
+    fun importsFromAGivenSourceInsteadOfTheBundledOne() = runTest {
+        source.setSnapshot("english", 1000, mapOf("01" to listOf("OP01-001")))
+        importer.importSnapshot(CardLanguage.ENGLISH)
+        val downloaded = FakeSnapshotSource().apply {
+            setSnapshot("english", 2000, mapOf("01" to listOf("OP01-001", "OP01-002")))
+        }
+
+        val result = importer.importSnapshot(CardLanguage.ENGLISH, downloaded)
+
+        assertTrue(result is CatalogImportResult.Imported)
+        assertEquals(listOf("en:OP01-001", "en:OP01-002"), activeIds(CardLanguage.ENGLISH))
+        assertEquals(Instant.ofEpochSecond(2000), catalog.installedVersion(CardLanguage.ENGLISH)?.generatedAt)
+        assertEquals(
+            CatalogImportResult.UpToDate(
+                CardLanguage.ENGLISH,
+                CatalogVersion(CardLanguage.ENGLISH, Instant.ofEpochSecond(2000)),
+            ),
+            importer.importSnapshot(CardLanguage.ENGLISH),
+        )
     }
 
     @Test

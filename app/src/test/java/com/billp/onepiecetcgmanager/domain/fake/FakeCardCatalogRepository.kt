@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.map
 class FakeCardCatalogRepository(
     cards: List<Card> = emptyList(),
     sets: List<CardSet> = emptyList(),
-    private val versions: Map<CardLanguage, CatalogVersion> = emptyMap(),
+    /** The installed catalog per language; replace it to simulate an import. */
+    var versions: Map<CardLanguage, CatalogVersion> = emptyMap(),
 ) : CardCatalogRepository {
 
     private val cards = MutableStateFlow(cards)
