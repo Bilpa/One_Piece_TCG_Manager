@@ -75,6 +75,9 @@ fun CardCondition.label(): String = stringResource(
     },
 )
 
+/** The set's code such as "OP-01", or its name when the code is unknown. */
+fun CardSet.shortLabel(): String = code ?: name
+
 /** The set's code and name, plus its language when sets of several languages are listed together. */
 @Composable
 fun CardSet.label(withLanguage: Boolean = false): String {

@@ -57,6 +57,10 @@
         <item quantity="other">%d copies owned</item>
     </plurals>
 
+    <!-- Card list rows -->
+    <!-- Separates card details on one line, e.g. "OP-01 · OP01-001". -->
+    <string name="card_details_separator">" · "</string>
+
     <!-- Card filters -->
     <string name="filter_language">Language</string>
     <string name="filter_language_all">All languages</string>
