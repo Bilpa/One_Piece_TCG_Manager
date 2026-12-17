@@ -1,6 +1,8 @@
 package com.billp.onepiecetcgmanager.app
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -12,9 +14,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Application entry point; hosts the Hilt dependency graph and supplies the app's image loader. */
+/**
+ * Application entry point; hosts the Hilt dependency graph and supplies the app's image loader
+ * and WorkManager configuration.
+ */
 @HiltAndroidApp
-class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factory {
+class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factory,
+    Configuration.Provider {
 
     @Inject
     lateinit var ensureCatalogImported: EnsureCatalogImported
@@ -26,6 +32,12 @@ class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factor
     /** Built on the first image request rather than at startup. */
     @Inject
     lateinit var imageLoader: Lazy<ImageLoader>
+
+    @Inject
+    lateinit var workerFactory: HiltWorkerFactory
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
         super.onCreate()
