@@ -4,9 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +16,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.billp.onepiecetcgmanager.R
+import com.billp.onepiecetcgmanager.core.ui.CARD_LIST_ITEM_TAG
 import com.billp.onepiecetcgmanager.core.ui.CARD_TILE_TAG
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +28,9 @@ class OnePieceTcgManagerAppTest {
     // The real activity, since screens get their ViewModels from Hilt.
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    /** A card in a grid or a list, as the app shows whichever display mode was saved last. */
+    private val cardItem = hasTestTag(CARD_TILE_TAG) or hasTestTag(CARD_LIST_ITEM_TAG)
 
     @Test
     fun startsOnCollection() {
@@ -108,10 +112,10 @@ class OnePieceTcgManagerAppTest {
 
         composeRule.onNodeWithText(string(R.string.nav_collection)).performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag(CARD_TILE_TAG).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(cardItem).fetchSemanticsNodes().isNotEmpty()
         }
-        // Newest first, so the first tile is the card just added.
-        composeRule.onAllNodesWithTag(CARD_TILE_TAG).onFirst().performClick()
+        // Newest first, so the first card is the one just added.
+        composeRule.onAllNodes(cardItem).onFirst().performClick()
         waitForCardDetails()
 
         composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
@@ -142,9 +146,9 @@ class OnePieceTcgManagerAppTest {
     private fun openFirstCatalogCard() {
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodesWithTag(CARD_TILE_TAG).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(cardItem).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onAllNodesWithTag(CARD_TILE_TAG).onFirst().performClick()
+        composeRule.onAllNodes(cardItem).onFirst().performClick()
         waitForCardDetails()
     }
 
