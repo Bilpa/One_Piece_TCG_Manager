@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.navigation
 import com.billp.onepiecetcgmanager.feature.carddetails.CatalogCardDetailsRoute
+import com.billp.onepiecetcgmanager.feature.carddetails.CollectionCardDetailsRoute
 import com.billp.onepiecetcgmanager.feature.carddetails.catalogCardDetailsScreen
 import com.billp.onepiecetcgmanager.feature.carddetails.collectionCardDetailsScreen
 import com.billp.onepiecetcgmanager.feature.catalog.CatalogGraph
@@ -23,6 +24,7 @@ import com.billp.onepiecetcgmanager.feature.settings.settingsScreen
 @Composable
 fun AppNavHost(
     navController: NavHostController,
+    onBrowseCatalog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -31,7 +33,10 @@ fun AppNavHost(
         modifier = modifier,
     ) {
         navigation<CollectionGraph>(startDestination = CollectionRoute) {
-            collectionScreen()
+            collectionScreen(
+                onCardClick = { cardId -> navController.navigate(CollectionCardDetailsRoute(cardId)) },
+                onBrowseCatalog = onBrowseCatalog,
+            )
             collectionCardDetailsScreen(onBack = navController::navigateUp)
         }
         navigation<CatalogGraph>(startDestination = CatalogRoute) {

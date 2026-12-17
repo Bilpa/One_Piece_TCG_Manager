@@ -1,25 +1,17 @@
 package com.billp.onepiecetcgmanager.feature.catalog
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,10 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,8 +32,9 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
-import com.billp.onepiecetcgmanager.core.designsystem.component.DropdownFilterChip
-import com.billp.onepiecetcgmanager.core.designsystem.component.SingleChoiceMenuItem
+import com.billp.onepiecetcgmanager.core.designsystem.component.MessageWithAction
+import com.billp.onepiecetcgmanager.core.designsystem.component.SearchField
+import com.billp.onepiecetcgmanager.core.designsystem.component.SortChip
 import com.billp.onepiecetcgmanager.core.ui.CardFilterBar
 import com.billp.onepiecetcgmanager.core.ui.CardTile
 import com.billp.onepiecetcgmanager.domain.model.Card
@@ -116,6 +106,7 @@ fun CatalogScreen(
         SearchField(
             text = searchText,
             onTextChange = actions.onSearchTextChange,
+            placeholder = stringResource(R.string.catalog_search_hint),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
@@ -135,7 +126,14 @@ fun CatalogScreen(
             showClear = hasQuery,
             onClearFilters = actions.onClearFilters,
             modifier = Modifier.padding(vertical = 8.dp),
-            trailingContent = { SortChip(uiState.filters.sort, actions.onSortSelected) },
+            trailingContent = {
+                SortChip(
+                    selected = uiState.filters.sort,
+                    options = CardSort.entries,
+                    onSelected = actions.onSortSelected,
+                    optionLabel = { it.label() },
+                )
+            },
         )
         when {
             cards.itemCount > 0 -> {
@@ -164,58 +162,6 @@ fun CatalogScreen(
                     onAction = actions.onClearFilters,
                 )
             else -> MessageWithAction(message = stringResource(R.string.catalog_empty))
-        }
-    }
-}
-
-@Composable
-private fun SearchField(
-    text: String,
-    onTextChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
-        value = text,
-        onValueChange = onTextChange,
-        placeholder = { Text(stringResource(R.string.catalog_search_hint)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-        trailingIcon = {
-            if (text.isNotEmpty()) {
-                IconButton(onClick = { onTextChange("") }) {
-                    Icon(
-                        painterResource(R.drawable.ic_clear),
-                        contentDescription = stringResource(R.string.catalog_search_clear),
-                    )
-                }
-            }
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun SortChip(sort: CardSort, onSortSelected: (CardSort) -> Unit) {
-    DropdownFilterChip(
-        label = stringResource(R.string.sort_with_value, sort.label()),
-        selected = false,
-        leadingIcon = {
-            Icon(
-                painterResource(R.drawable.ic_sort),
-                contentDescription = null,
-                modifier = Modifier.size(FilterChipDefaults.IconSize),
-            )
-        },
-    ) { dismiss ->
-        CardSort.entries.forEach { option ->
-            SingleChoiceMenuItem(
-                text = option.label(),
-                selected = option == sort,
-                onClick = { onSortSelected(option); dismiss() },
-            )
         }
     }
 }
@@ -293,34 +239,6 @@ private fun Preparing() {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-@Composable
-private fun MessageWithAction(
-    message: String,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-            if (actionLabel != null) {
-                TextButton(onClick = onAction) { Text(actionLabel) }
-            }
-        }
     }
 }
 

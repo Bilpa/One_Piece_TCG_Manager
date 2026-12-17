@@ -59,6 +59,7 @@ fun OnePieceTcgManagerApp(
     ) { innerPadding ->
         AppNavHost(
             navController = navController,
+            onBrowseCatalog = { navController.navigateToTopLevel(TopLevelDestination.CATALOG) },
             modifier = Modifier.padding(innerPadding),
         )
     }
