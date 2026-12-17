@@ -8,8 +8,12 @@ import com.billp.onepiecetcgmanager.domain.fake.MutableClock
 import com.billp.onepiecetcgmanager.domain.fake.SequentialIdGenerator
 import com.billp.onepiecetcgmanager.domain.fake.testCard
 import com.billp.onepiecetcgmanager.domain.model.CardCondition
+import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
+import com.billp.onepiecetcgmanager.domain.model.CollectionQuery
+import com.billp.onepiecetcgmanager.domain.model.CollectionSummary
 import com.billp.onepiecetcgmanager.domain.model.Quantity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -155,17 +159,28 @@ class CollectionUseCasesTest {
     @Test
     fun observedCollectionFollowsChangesNewestFirst() = runTest {
         observeCollection().test {
-            assertTrue(awaitItem().isEmpty())
+            assertTrue(awaitItem().entries.isEmpty())
 
             addCard(zoro.id)
-            assertEquals(listOf(zoro), awaitItem().map { it.card })
+            assertEquals(listOf(zoro), awaitItem().entries.map { it.card })
 
             clock.now = Instant.parse("2026-12-15T00:00:00Z")
             addCard(zoroJapanese.id)
-            assertEquals(listOf(zoroJapanese, zoro), awaitItem().map { it.card })
+            assertEquals(listOf(zoroJapanese, zoro), awaitItem().entries.map { it.card })
 
             removeEntry("entry-1")
-            assertEquals(listOf(zoroJapanese), awaitItem().map { it.card })
+            assertEquals(listOf(zoroJapanese), awaitItem().entries.map { it.card })
         }
+    }
+
+    @Test
+    fun observedCollectionFiltersEntriesButSummarizesTheWholeCollection() = runTest {
+        addCard(zoro.id, Quantity(2))
+        addCard(zoroJapanese.id)
+
+        val view = observeCollection(CollectionQuery(language = CardLanguage.JAPANESE)).first()
+
+        assertEquals(listOf(zoroJapanese), view.entries.map { it.card })
+        assertEquals(CollectionSummary(distinctCards = 2, totalCopies = 3), view.summary)
     }
 }
