@@ -5,13 +5,20 @@ import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardQuery
 import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CatalogVersion
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 
 /** Read access to the local card catalog. */
 interface CardCatalogRepository {
 
-    /** Cards matching [query], ordered by card number then ID. */
+    /**
+     * Cards matching [query], in the query's sort order. Loads every match at once; use
+     * [pagedCards] for results that can be large.
+     */
     fun observeCards(query: CardQuery): Flow<List<Card>>
+
+    /** Cards matching [query], in the query's sort order, loaded page by page. */
+    fun pagedCards(query: CardQuery): Flow<PagingData<Card>>
 
     /** The card with [id], including archived cards, or null if there is none. */
     suspend fun getCard(id: String): Card?

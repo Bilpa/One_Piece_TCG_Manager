@@ -11,6 +11,9 @@ interface CollectionRepository {
     /** All entries with their cards, newest first. */
     fun observeEntries(): Flow<List<CollectionEntryWithCard>>
 
+    /** Owned copies per card ID, summed over conditions. Cards not owned are absent. */
+    fun observeOwnedQuantities(): Flow<Map<String, Int>>
+
     suspend fun getEntry(id: String): CollectionEntry?
 
     suspend fun findEntry(cardId: String, condition: CardCondition): CollectionEntry?

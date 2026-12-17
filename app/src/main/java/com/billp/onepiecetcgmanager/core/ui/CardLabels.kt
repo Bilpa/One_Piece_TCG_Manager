@@ -1,0 +1,70 @@
+package com.billp.onepiecetcgmanager.core.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.billp.onepiecetcgmanager.R
+import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardLanguage
+import com.billp.onepiecetcgmanager.domain.model.CardSet
+import com.billp.onepiecetcgmanager.domain.model.CardType
+import com.billp.onepiecetcgmanager.domain.model.Rarity
+
+// Display names for card attributes. Values unknown to this app version show their source text.
+
+@Composable
+fun CardLanguage.label(): String = stringResource(
+    when (this) {
+        CardLanguage.ENGLISH -> R.string.language_english
+        CardLanguage.JAPANESE -> R.string.language_japanese
+    },
+)
+
+/** A two-letter language code such as "EN", for badges. */
+@Composable
+fun CardLanguage.shortLabel(): String = stringResource(
+    when (this) {
+        CardLanguage.ENGLISH -> R.string.language_english_short
+        CardLanguage.JAPANESE -> R.string.language_japanese_short
+    },
+)
+
+@Composable
+fun CardColor.label(): String = when (this) {
+    CardColor.Red -> stringResource(R.string.color_red)
+    CardColor.Green -> stringResource(R.string.color_green)
+    CardColor.Blue -> stringResource(R.string.color_blue)
+    CardColor.Purple -> stringResource(R.string.color_purple)
+    CardColor.Black -> stringResource(R.string.color_black)
+    CardColor.Yellow -> stringResource(R.string.color_yellow)
+    is CardColor.Unknown -> sourceValue
+}
+
+@Composable
+fun Rarity.label(): String = when (this) {
+    Rarity.Common -> stringResource(R.string.rarity_common)
+    Rarity.Uncommon -> stringResource(R.string.rarity_uncommon)
+    Rarity.Rare -> stringResource(R.string.rarity_rare)
+    Rarity.SuperRare -> stringResource(R.string.rarity_super_rare)
+    Rarity.SecretRare -> stringResource(R.string.rarity_secret_rare)
+    Rarity.Leader -> stringResource(R.string.rarity_leader)
+    Rarity.Special -> stringResource(R.string.rarity_special)
+    Rarity.TreasureRare -> stringResource(R.string.rarity_treasure_rare)
+    Rarity.Promo -> stringResource(R.string.rarity_promo)
+    is Rarity.Unknown -> sourceValue
+}
+
+@Composable
+fun CardType.label(): String = when (this) {
+    CardType.Leader -> stringResource(R.string.card_type_leader)
+    CardType.Character -> stringResource(R.string.card_type_character)
+    CardType.Event -> stringResource(R.string.card_type_event)
+    CardType.Stage -> stringResource(R.string.card_type_stage)
+    is CardType.Unknown -> sourceValue
+}
+
+/** The set's code and name, plus its language when sets of several languages are listed together. */
+@Composable
+fun CardSet.label(withLanguage: Boolean = false): String {
+    val name = code?.let { stringResource(R.string.set_with_code, it, name) } ?: name
+    return if (withLanguage) stringResource(R.string.set_with_language, name, language.shortLabel()) else name
+}

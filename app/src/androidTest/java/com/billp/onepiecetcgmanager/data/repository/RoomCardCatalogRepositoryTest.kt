@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.data.repository
 
+import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.billp.onepiecetcgmanager.data.inMemoryDatabase
 import com.billp.onepiecetcgmanager.data.insertCards
@@ -9,6 +10,8 @@ import com.billp.onepiecetcgmanager.domain.model.CardColor
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardQuery
 import com.billp.onepiecetcgmanager.domain.model.CardSet
+import com.billp.onepiecetcgmanager.domain.model.CardSort
+import com.billp.onepiecetcgmanager.domain.model.CardType
 import com.billp.onepiecetcgmanager.domain.model.CatalogVersion
 import com.billp.onepiecetcgmanager.domain.model.Rarity
 import kotlinx.coroutines.flow.first
@@ -33,7 +36,13 @@ class RoomCardCatalogRepositoryTest {
 
     private val zoro = testCard("en:OP01-001", name = "Roronoa Zoro")
     private val zoroAltArt = testCard("en:OP01-001_p1", name = "Roronoa Zoro")
-    private val law = testCard("en:OP01-002", name = "Trafalgar Law", colors = listOf(CardColor.Green, CardColor.Red))
+    private val law = testCard(
+        "en:OP01-002",
+        name = "Trafalgar Law",
+        colors = listOf(CardColor.Green, CardColor.Red),
+        rarity = Rarity.SuperRare,
+        cardType = CardType.Character,
+    )
     private val percentCard = testCard("en:ST01-012", name = "100% Luffy", setId = "en:569001")
     private val archived = testCard("en:OP01-003", name = "Archived Zoro", isArchived = true)
     private val zoroJapanese = testCard("jp:OP01-001", name = "ロロノア・ゾロ")
@@ -89,6 +98,83 @@ class RoomCardCatalogRepositoryTest {
     fun archivedCardsAreOnlyIncludedOnRequest() = runTest {
         assertEquals(emptyList<String>(), ids(CardQuery(text = "Archived")))
         assertEquals(listOf(archived.id), ids(CardQuery(text = "Archived", includeArchived = true)))
+    }
+
+    @Test
+    fun colorFilterMatchesCardsWithAnyOfTheColors() = runTest {
+        assertEquals(listOf(law.id), ids(CardQuery(colors = setOf(CardColor.Green))))
+        assertEquals(listOf(law.id), ids(CardQuery(colors = setOf(CardColor.Green, CardColor.Blue))))
+        assertEquals(
+            listOf(zoro.id, zoroAltArt.id, zoroJapanese.id, law.id, percentCard.id),
+            ids(CardQuery(colors = setOf(CardColor.Red))),
+        )
+    }
+
+    @Test
+    fun rarityAndTypeFiltersCombineWithText() = runTest {
+        assertEquals(listOf(law.id), ids(CardQuery(rarities = setOf(Rarity.SuperRare))))
+        assertEquals(listOf(law.id), ids(CardQuery(cardTypes = setOf(CardType.Character, CardType.Event))))
+        assertEquals(emptyList<String>(), ids(CardQuery(text = "zoro", cardTypes = setOf(CardType.Character))))
+    }
+
+    @Test
+    fun unknownValuesAreFilteredCaseInsensitively() = runTest {
+        val mythic = testCard(
+            "en:OP09-001",
+            name = "Mythic",
+            colors = listOf(CardColor.Unknown("Gold")),
+            rarity = Rarity.Unknown("Mythic"),
+            cardType = CardType.Unknown("Don"),
+        )
+        database.insertCards(mythic)
+
+        assertEquals(listOf(mythic.id), ids(CardQuery(colors = setOf(CardColor.Unknown("GOLD")))))
+        assertEquals(listOf(mythic.id), ids(CardQuery(rarities = setOf(Rarity.Unknown("mythic")))))
+        assertEquals(listOf(mythic.id), ids(CardQuery(cardTypes = setOf(CardType.Unknown("don")))))
+    }
+
+    @Test
+    fun nameSortIgnoresCaseAndBreaksTiesByNumber() = runTest {
+        database.insertCards(testCard("en:OP02-001", name = "nami"))
+
+        assertEquals(
+            listOf(percentCard.id, "en:OP02-001", zoro.id, zoroAltArt.id, law.id, zoroJapanese.id),
+            ids(CardQuery(sort = CardSort.NAME)),
+        )
+    }
+
+    @Test
+    fun raritySortMatchesTheDomainRarityOrder() = runTest {
+        val rarities = Rarity.knownValues() + Rarity.Unknown("Mythic") + null
+        // Card numbers run against the rarity order, so the result cannot come from the tie-break.
+        val cards = rarities.mapIndexed { index, rarity ->
+            testCard("en:RS01-%03d".format(rarities.size - index), name = "Rarity $index", setId = "en:rs", rarity = rarity)
+        }
+        database.insertCards(*cards.toTypedArray())
+
+        val expected = cards.sortedWith(
+            compareBy({ it.rarity?.sortRank ?: Rarity.UNKNOWN_SORT_RANK }, { it.cardNumber }, { it.id }),
+        ).map { it.id }
+        assertEquals(expected, ids(CardQuery(setId = "en:rs", sort = CardSort.RARITY)))
+    }
+
+    @Test
+    fun pagedCardsLoadEveryMatchInOrder() = runTest {
+        val many = (1..150).map { testCard("en:PG01-%03d".format(it), name = "Paged $it", setId = "en:pg") }
+        database.insertCards(*many.reversed().toTypedArray())
+
+        val loaded = repository.pagedCards(CardQuery(setId = "en:pg")).asSnapshot {
+            appendScrollWhile { true }
+        }
+
+        assertEquals(many, loaded)
+    }
+
+    @Test
+    fun pagedCardsApplyTheSameFilters() = runTest {
+        val loaded = repository.pagedCards(CardQuery(text = "zoro", colors = setOf(CardColor.Red))).asSnapshot()
+
+        assertEquals(listOf(zoro, zoroAltArt), loaded)
     }
 
     @Test

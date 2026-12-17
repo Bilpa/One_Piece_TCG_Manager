@@ -17,6 +17,7 @@ import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateQuantityResult
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,6 +109,18 @@ class RoomCollectionRepositoryTest {
 
         collection.insert(entry("c", condition = CardCondition.DAMAGED))
         collection.insert(entry("d", cardId = zoroJapanese.id, condition = CardCondition.NEAR_MINT))
+    }
+
+    @Test
+    fun ownedQuantitiesAreSummedPerCardAcrossConditions() = runTest {
+        collection.insert(entry("a", condition = CardCondition.NEAR_MINT).copy(quantity = Quantity(2)))
+        collection.insert(entry("b", condition = CardCondition.DAMAGED).copy(quantity = Quantity(3)))
+        collection.insert(entry("c", cardId = zoroJapanese.id))
+
+        assertEquals(
+            mapOf(zoro.id to 5, zoroJapanese.id to 1),
+            collection.observeOwnedQuantities().first(),
+        )
     }
 
     @Test

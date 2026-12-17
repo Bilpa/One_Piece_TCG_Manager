@@ -1,5 +1,9 @@
 package com.billp.onepiecetcgmanager.data.repository
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import com.billp.onepiecetcgmanager.data.local.dao.CardDao
 import com.billp.onepiecetcgmanager.data.local.dao.CardSetDao
 import com.billp.onepiecetcgmanager.data.local.dao.CatalogVersionDao
@@ -21,12 +25,40 @@ class RoomCardCatalogRepository @Inject constructor(
 ) : CardCatalogRepository {
 
     override fun observeCards(query: CardQuery): Flow<List<Card>> =
-        cardDao.observeCards(
-            pattern = containsPattern(query.text),
-            language = query.language?.name,
-            setId = query.setId,
-            includeArchived = query.includeArchived,
-        ).map { cards -> cards.map { it.toDomain() } }
+        with(query) {
+            cardDao.observeCards(
+                pattern = containsPattern(text),
+                language = language?.name,
+                setId = setId,
+                anyColor = colors.isEmpty(),
+                colors = colors.map { it.sourceValue },
+                anyRarity = rarities.isEmpty(),
+                rarities = rarities.map { it.sourceValue },
+                anyCardType = cardTypes.isEmpty(),
+                cardTypes = cardTypes.map { it.sourceValue },
+                sort = sort.name,
+                includeArchived = includeArchived,
+            )
+        }.map { cards -> cards.map { it.toDomain() } }
+
+    override fun pagedCards(query: CardQuery): Flow<PagingData<Card>> =
+        Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
+            with(query) {
+                cardDao.pagingSource(
+                    pattern = containsPattern(text),
+                    language = language?.name,
+                    setId = setId,
+                    anyColor = colors.isEmpty(),
+                    colors = colors.map { it.sourceValue },
+                    anyRarity = rarities.isEmpty(),
+                    rarities = rarities.map { it.sourceValue },
+                    anyCardType = cardTypes.isEmpty(),
+                    cardTypes = cardTypes.map { it.sourceValue },
+                    sort = sort.name,
+                    includeArchived = includeArchived,
+                )
+            }
+        }.flow.map { page -> page.map { it.toDomain() } }
 
     override suspend fun getCard(id: String): Card? = cardDao.getCard(id)?.toDomain()
 
@@ -36,6 +68,9 @@ class RoomCardCatalogRepository @Inject constructor(
     override suspend fun installedVersion(language: CardLanguage): CatalogVersion? =
         catalogVersionDao.get(language.name)?.toDomain()
 }
+
+/** Cards per page; a few screens of the catalog grid. */
+private const val PAGE_SIZE = 60
 
 /**
  * A `LIKE` pattern matching values that contain [text] literally, escaped with `\`, or null when

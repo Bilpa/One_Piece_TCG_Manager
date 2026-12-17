@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.data.local.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -14,30 +15,47 @@ import kotlinx.coroutines.flow.Flow
 interface CardDao {
 
     /**
-     * Cards matching every non-null filter, ordered by card number then ID.
+     * Cards matching every filter, in the requested order.
      *
      * @param pattern A `LIKE` pattern matched against name and card number, using `\` as the
      * escape character; null matches all.
+     * @param anyColor True to skip the color filter; otherwise a card needs one of [colors].
+     * @param anyRarity True to skip the rarity filter; otherwise the rarity is one of [rarities].
+     * @param anyCardType True to skip the type filter; otherwise the type is one of [cardTypes].
+     * @param sort A [com.billp.onepiecetcgmanager.domain.model.CardSort] name.
      */
     @Transaction
-    @Query(
-        """
-        SELECT * FROM cards
-        WHERE (:includeArchived OR isArchived = 0)
-          AND (:language IS NULL OR language = :language)
-          AND (:setId IS NULL OR setId = :setId)
-          AND (:pattern IS NULL
-               OR name LIKE :pattern ESCAPE '\'
-               OR cardNumber LIKE :pattern ESCAPE '\')
-        ORDER BY cardNumber, id
-        """,
-    )
+    @Query("SELECT * FROM cards WHERE $CARD_FILTER ORDER BY $CARD_ORDER")
     fun observeCards(
         pattern: String?,
         language: String?,
         setId: String?,
+        anyColor: Boolean,
+        colors: List<String>,
+        anyRarity: Boolean,
+        rarities: List<String>,
+        anyCardType: Boolean,
+        cardTypes: List<String>,
+        sort: String,
         includeArchived: Boolean,
     ): Flow<List<CardWithColors>>
+
+    /** The same query as [observeCards], loaded page by page. */
+    @Transaction
+    @Query("SELECT * FROM cards WHERE $CARD_FILTER ORDER BY $CARD_ORDER")
+    fun pagingSource(
+        pattern: String?,
+        language: String?,
+        setId: String?,
+        anyColor: Boolean,
+        colors: List<String>,
+        anyRarity: Boolean,
+        rarities: List<String>,
+        anyCardType: Boolean,
+        cardTypes: List<String>,
+        sort: String,
+        includeArchived: Boolean,
+    ): PagingSource<Int, CardWithColors>
 
     @Transaction
     @Query("SELECT * FROM cards WHERE id = :id")
@@ -75,3 +93,38 @@ interface CardDao {
 
 /** Rows per batch, keeping bound variables below SQLite's limit on older devices. */
 private const val MAX_BATCH = 500
+
+/** Filter shared by the card list queries; raw source values are compared case-insensitively. */
+private const val CARD_FILTER = """
+    (:includeArchived OR isArchived = 0)
+    AND (:language IS NULL OR language = :language)
+    AND (:setId IS NULL OR setId = :setId)
+    AND (:pattern IS NULL OR name LIKE :pattern ESCAPE '\' OR cardNumber LIKE :pattern ESCAPE '\')
+    AND (:anyColor OR id IN (SELECT cardId FROM card_colors WHERE color COLLATE NOCASE IN (:colors)))
+    AND (:anyRarity OR rarity COLLATE NOCASE IN (:rarities))
+    AND (:anyCardType OR cardType COLLATE NOCASE IN (:cardTypes))
+"""
+
+/**
+ * Order shared by the card list queries. The rarity ranks must match the domain's
+ * `Rarity.sortRank`; a database test checks that they agree.
+ */
+private const val CARD_ORDER = """
+    CASE WHEN :sort = 'NAME' THEN name END COLLATE NOCASE,
+    CASE WHEN :sort = 'RARITY' THEN
+        CASE rarity COLLATE NOCASE
+            WHEN 'Common' THEN 0
+            WHEN 'Uncommon' THEN 1
+            WHEN 'Rare' THEN 2
+            WHEN 'SuperRare' THEN 3
+            WHEN 'SecretRare' THEN 4
+            WHEN 'Special' THEN 5
+            WHEN 'TreasureRare' THEN 6
+            WHEN 'Leader' THEN 7
+            WHEN 'Promo' THEN 8
+            ELSE 9
+        END
+    END,
+    cardNumber,
+    id
+"""
