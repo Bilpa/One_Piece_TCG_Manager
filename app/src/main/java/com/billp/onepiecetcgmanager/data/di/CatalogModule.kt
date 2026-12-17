@@ -13,6 +13,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 abstract class CatalogModule {
 
+    /** The snapshot bundled with the app; downloaded snapshots are given per import. */
     @Binds
     abstract fun bindCatalogSnapshotSource(source: AssetCatalogSnapshotSource): CatalogSnapshotSource
 

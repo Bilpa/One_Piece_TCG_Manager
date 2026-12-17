@@ -2,10 +2,11 @@ package com.billp.onepiecetcgmanager.data.catalog
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 
 /**
- * Where catalog snapshot files come from: the bundled assets now, a downloaded snapshot later.
+ * Where catalog snapshot files come from: the bundled assets or a downloaded snapshot.
  * Paths follow the Punk Records layout, e.g. `english/packs.json`.
  */
 interface CatalogSnapshotSource {
@@ -28,4 +29,10 @@ class AssetCatalogSnapshotSource @Inject constructor(
     private companion object {
         const val ASSET_ROOT = "catalog"
     }
+}
+
+/** Reads a snapshot from a folder in the Punk Records layout, such as a downloaded one. */
+class FileCatalogSnapshotSource(private val root: File) : CatalogSnapshotSource {
+
+    override suspend fun read(path: String): String = root.resolve(path).readText()
 }

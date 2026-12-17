@@ -16,14 +16,15 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * Imports a Punk Records snapshot into the catalog tables.
+ * Imports a Punk Records snapshot into the catalog tables, from the snapshot bundled with the app
+ * or from one given per import, such as a downloaded snapshot.
  *
  * Everything is written in one transaction: sets and cards are upserted, cards of the language
  * that the snapshot no longer contains are archived, and the snapshot version is recorded.
  * Collection entries are never touched.
  */
 class CatalogImporter @Inject constructor(
-    private val reader: PunkRecordsSnapshotReader,
+    private val bundledSource: CatalogSnapshotSource,
     private val cardDao: CardDao,
     private val cardSetDao: CardSetDao,
     private val catalogVersionDao: CatalogVersionDao,
@@ -32,16 +33,23 @@ class CatalogImporter @Inject constructor(
 ) : CatalogImportRepository {
 
     override suspend fun importSnapshot(language: CardLanguage): CatalogImportResult =
+        importSnapshot(language, bundledSource)
+
+    /**
+     * Imports [language] from [source] if its snapshot is newer than the installed catalog.
+     * Callers must not run imports concurrently.
+     */
+    suspend fun importSnapshot(language: CardLanguage, source: CatalogSnapshotSource): CatalogImportResult =
         withContext(ioDispatcher) {
             try {
-                import(language)
+                import(language, PunkRecordsSnapshotReader(source))
             } catch (e: Exception) {
                 Log.e(TAG, "Catalog import failed for $language", e)
                 throw e
             }
         }
 
-    private suspend fun import(language: CardLanguage): CatalogImportResult {
+    private suspend fun import(language: CardLanguage, reader: PunkRecordsSnapshotReader): CatalogImportResult {
         val manifest = reader.readManifest(language)
         if (!PunkRecordsMapper.isSupportedFormat(manifest.version)) {
             Log.w(TAG, "Unsupported $language snapshot format ${manifest.version}")
