@@ -8,6 +8,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheck
 import com.billp.onepiecetcgmanager.domain.model.CatalogImportResult
 import com.billp.onepiecetcgmanager.domain.model.CatalogVersion
@@ -36,6 +37,8 @@ class CatalogUpdateWorkerTest {
         override val preferences: Flow<UserPreferences> = MutableStateFlow(UserPreferences())
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
         override suspend fun recordCatalogCheck(check: CatalogCheck) = Unit
+        override suspend fun setCatalogDisplayMode(mode: CardDisplayMode) = Unit
+        override suspend fun setCollectionDisplayMode(mode: CardDisplayMode) = Unit
     }
 
     private fun worker(vararg results: CatalogImportResult): CatalogUpdateWorker {

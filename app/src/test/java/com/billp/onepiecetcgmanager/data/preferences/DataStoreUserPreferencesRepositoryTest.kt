@@ -3,6 +3,7 @@ package com.billp.onepiecetcgmanager.data.preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheck
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheckOutcome
 import com.billp.onepiecetcgmanager.domain.model.ThemeMode
@@ -54,6 +55,32 @@ class DataStoreUserPreferencesRepositoryTest {
         val preferences = repository.preferences.first()
         assertEquals(upToDate, preferences.lastCatalogCheck)
         assertEquals(updated.checkedAt, preferences.lastCatalogUpdateAt)
+    }
+
+    @Test
+    fun displayModesDefaultToGrid() = runTest {
+        val preferences = DataStoreUserPreferencesRepository(dataStore()).preferences.first()
+
+        assertEquals(CardDisplayMode.GRID, preferences.catalogDisplayMode)
+        assertEquals(CardDisplayMode.GRID, preferences.collectionDisplayMode)
+    }
+
+    @Test
+    fun storesEachScreensDisplayModeSeparately() = runTest {
+        val repository = DataStoreUserPreferencesRepository(dataStore())
+
+        repository.setCatalogDisplayMode(CardDisplayMode.LIST)
+
+        var preferences = repository.preferences.first()
+        assertEquals(CardDisplayMode.LIST, preferences.catalogDisplayMode)
+        assertEquals(CardDisplayMode.GRID, preferences.collectionDisplayMode)
+
+        repository.setCollectionDisplayMode(CardDisplayMode.LIST)
+        repository.setCatalogDisplayMode(CardDisplayMode.GRID)
+
+        preferences = repository.preferences.first()
+        assertEquals(CardDisplayMode.GRID, preferences.catalogDisplayMode)
+        assertEquals(CardDisplayMode.LIST, preferences.collectionDisplayMode)
     }
 
     @Test
