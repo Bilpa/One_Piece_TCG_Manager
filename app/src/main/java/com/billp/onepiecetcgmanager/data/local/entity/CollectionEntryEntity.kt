@@ -48,3 +48,9 @@ data class CollectionEntryWithCardRelation(
     @Relation(entity = CardEntity::class, parentColumn = "cardId", entityColumn = "id")
     val card: CardWithColors,
 )
+
+/** Total owned copies of one card. */
+data class OwnedQuantity(
+    val cardId: String,
+    val quantity: Int,
+)

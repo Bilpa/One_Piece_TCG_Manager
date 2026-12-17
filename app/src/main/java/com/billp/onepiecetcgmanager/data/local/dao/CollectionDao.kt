@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.billp.onepiecetcgmanager.data.local.entity.CollectionEntryEntity
 import com.billp.onepiecetcgmanager.data.local.entity.CollectionEntryWithCardRelation
+import com.billp.onepiecetcgmanager.data.local.entity.OwnedQuantity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,6 +18,10 @@ interface CollectionDao {
     @Transaction
     @Query("SELECT * FROM collection_entries ORDER BY dateAdded DESC, id")
     fun observeEntriesWithCards(): Flow<List<CollectionEntryWithCardRelation>>
+
+    /** Owned copies per card, summed over conditions. */
+    @Query("SELECT cardId, SUM(quantity) AS quantity FROM collection_entries GROUP BY cardId")
+    fun observeOwnedQuantities(): Flow<List<OwnedQuantity>>
 
     @Query("SELECT * FROM collection_entries WHERE id = :id")
     suspend fun getEntry(id: String): CollectionEntryEntity?
