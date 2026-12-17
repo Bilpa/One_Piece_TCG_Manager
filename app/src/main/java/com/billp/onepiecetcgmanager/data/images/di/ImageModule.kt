@@ -8,9 +8,11 @@ import com.billp.onepiecetcgmanager.core.common.di.IoDispatcher
 import com.billp.onepiecetcgmanager.data.images.CardImageMapper
 import com.billp.onepiecetcgmanager.data.images.CardImageStore
 import com.billp.onepiecetcgmanager.data.images.ImageDownloader
+import com.billp.onepiecetcgmanager.data.images.LocalImageStorageRepository
 import com.billp.onepiecetcgmanager.data.images.OkHttpImageDownloader
 import com.billp.onepiecetcgmanager.data.images.SavedImageSyncRequester
 import com.billp.onepiecetcgmanager.data.images.WorkManagerSavedImageSyncRequester
+import com.billp.onepiecetcgmanager.domain.repository.ImageStorageRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -40,18 +42,23 @@ object ImageModule {
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient,
         cardImageStore: CardImageStore,
+        diskCache: DiskCache,
     ): ImageLoader =
         ImageLoader.Builder(context)
             .components {
                 add(CardImageMapper(cardImageStore))
                 add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
             }
-            .diskCache {
-                DiskCache.Builder()
-                    .directory(context.cacheDir.resolve(IMAGE_CACHE_DIRECTORY).toOkioPath())
-                    .maxSizeBytes(IMAGE_CACHE_MAX_BYTES)
-                    .build()
-            }
+            .diskCache { diskCache }
+            .build()
+
+    /** Shared by the image loader and the storage screen, which reports its size and clears it. */
+    @Provides
+    @Singleton
+    fun provideImageDiskCache(@ApplicationContext context: Context): DiskCache =
+        DiskCache.Builder()
+            .directory(context.cacheDir.resolve(IMAGE_CACHE_DIRECTORY).toOkioPath())
+            .maxSizeBytes(IMAGE_CACHE_MAX_BYTES)
             .build()
 
     @Provides
@@ -60,6 +67,10 @@ object ImageModule {
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): CardImageStore = CardImageStore(context.filesDir.resolve(SAVED_IMAGE_DIRECTORY), ioDispatcher)
+
+    @Provides
+    fun provideImageStorageRepository(repository: LocalImageStorageRepository): ImageStorageRepository =
+        repository
 
     @Provides
     fun provideImageDownloader(downloader: OkHttpImageDownloader): ImageDownloader = downloader

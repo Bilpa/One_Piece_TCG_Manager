@@ -47,6 +47,13 @@ class CardImageStore(
         savedIds.value ?: withContext(ioDispatcher) { readFolder() }.also { savedIds.value = it }
     }
 
+    /** The space the saved images take up, in bytes. */
+    suspend fun sizeBytes(): Long = withContext(ioDispatcher) {
+        directory.listFiles().orEmpty()
+            .filter { it.isFile && !it.name.endsWith(PARTIAL_SUFFIX) }
+            .sumOf { it.length() }
+    }
+
     /**
      * Saves the image of [cardId]. [write] fills a temporary file, which replaces any saved image only
      * after [write] returns, so a failed or cancelled download never leaves a partial image behind.
