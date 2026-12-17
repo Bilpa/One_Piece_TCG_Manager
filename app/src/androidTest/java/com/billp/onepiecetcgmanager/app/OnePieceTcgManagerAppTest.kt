@@ -6,8 +6,10 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,12 +58,21 @@ class OnePieceTcgManagerAppTest {
     fun cardDetailsOpenInsideTheCatalogTab() {
         openFirstCatalogCard()
 
-        composeRule.onNodeWithText(string(R.string.card_details_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
 
         Espresso.pressBack()
 
         composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
+        composeRule.onNodeWithText(string(R.string.catalog_search_hint)).assertIsDisplayed()
+    }
+
+    @Test
+    fun backButtonOfCardDetailsReturnsToTheCatalog() {
+        openFirstCatalogCard()
+
+        composeRule.onNodeWithContentDescription(string(R.string.action_back)).performClick()
+
         composeRule.onNodeWithText(string(R.string.catalog_search_hint)).assertIsDisplayed()
     }
 
@@ -73,13 +84,13 @@ class OnePieceTcgManagerAppTest {
         composeRule.onNodeWithText(string(R.string.collection_placeholder)).assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
 
-        composeRule.onNodeWithText(string(R.string.card_details_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun tappingTheCurrentTabAgainReturnsToItsFirstScreen() {
         openFirstCatalogCard()
-        composeRule.onNodeWithText(string(R.string.card_details_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
 

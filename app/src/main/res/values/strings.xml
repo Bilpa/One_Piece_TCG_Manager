@@ -9,10 +9,13 @@
     <!-- Placeholder screens (Milestone 0 navigation skeleton) -->
     <string name="collection_placeholder">Your collection will appear here.</string>
     <string name="settings_placeholder">Settings will appear here.</string>
-    <string name="card_details_placeholder">Card details will appear here.</string>
 
     <!-- Common actions -->
     <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_add">Add</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_remove">Remove</string>
 
     <!-- Card attributes -->
     <string name="language_english">English</string>
@@ -38,6 +41,12 @@
     <string name="card_type_character">Character</string>
     <string name="card_type_event">Event</string>
     <string name="card_type_stage">Stage</string>
+    <string name="condition_near_mint">Near Mint</string>
+    <string name="condition_lightly_played">Lightly Played</string>
+    <string name="condition_moderately_played">Moderately Played</string>
+    <string name="condition_heavily_played">Heavily Played</string>
+    <string name="condition_damaged">Damaged</string>
+    <string name="condition_unknown">Condition not specified</string>
     <!-- Set name with its code, e.g. "OP-01 Romance Dawn". -->
     <string name="set_with_code">%1$s %2$s</string>
     <!-- Set name followed by its language, e.g. "OP-01 Romance Dawn (JP)". -->
@@ -79,4 +88,39 @@
     <string name="catalog_load_failed">Cards could not be loaded.</string>
     <string name="catalog_no_matches">No cards match your search.</string>
     <string name="catalog_empty">The card catalog is empty.</string>
+
+    <!-- Card details -->
+    <string name="card_details_not_found">This card is not in the catalog.</string>
+    <string name="card_details_archived">This card is no longer in the current catalog.</string>
+    <string name="card_details_set">Set</string>
+    <string name="card_details_rarity">Rarity</string>
+    <string name="card_details_type">Type</string>
+    <string name="card_details_colors">Colors</string>
+    <string name="card_details_cost">Cost</string>
+    <string name="card_details_power">Power</string>
+    <string name="card_details_counter">Counter</string>
+    <string name="card_details_effect">Effect</string>
+    <!-- Card number and language, e.g. "OP01-001 · English". -->
+    <string name="card_details_number_language">%1$s · %2$s</string>
+    <string name="card_details_owned_title">In your collection</string>
+    <plurals name="card_details_owned_total">
+        <item quantity="one">%d copy</item>
+        <item quantity="other">%d copies</item>
+    </plurals>
+    <string name="card_details_not_owned">Not in your collection yet.</string>
+    <string name="card_details_add">Add to collection</string>
+    <string name="card_details_zoom_in">Enlarge card</string>
+    <string name="card_details_zoom_out">Close enlarged card</string>
+    <string name="card_details_add_copy">Add a copy</string>
+    <string name="card_details_remove_copy">Remove a copy</string>
+    <string name="card_details_remove_entry">Remove from collection</string>
+    <string name="card_details_add_quantity">Copies to add</string>
+    <string name="card_details_fewer">Fewer</string>
+    <string name="card_details_more">More</string>
+    <string name="card_details_remove_title">Remove from collection?</string>
+    <plurals name="card_details_remove_message">
+        <item quantity="one">Remove %1$d copy of %2$s (%3$s)?</item>
+        <item quantity="other">Remove all %1$d copies of %2$s (%3$s)?</item>
+    </plurals>
+    <string name="card_details_update_failed">Your collection could not be updated.</string>
 </resources>

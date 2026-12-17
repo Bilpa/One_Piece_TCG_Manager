@@ -32,11 +32,11 @@ fun AppNavHost(
     ) {
         navigation<CollectionGraph>(startDestination = CollectionRoute) {
             collectionScreen()
-            collectionCardDetailsScreen()
+            collectionCardDetailsScreen(onBack = navController::navigateUp)
         }
         navigation<CatalogGraph>(startDestination = CatalogRoute) {
             catalogScreen(onCardClick = { cardId -> navController.navigate(CatalogCardDetailsRoute(cardId)) })
-            catalogCardDetailsScreen()
+            catalogCardDetailsScreen(onBack = navController::navigateUp)
         }
         settingsScreen()
     }

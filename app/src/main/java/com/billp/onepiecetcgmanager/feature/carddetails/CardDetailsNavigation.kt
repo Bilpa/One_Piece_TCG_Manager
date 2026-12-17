@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * Card details opened from the Catalog tab. Each tab has its own route type, so details opens
- * inside the tab it was opened from.
+ * inside the tab it was opened from. Both routes name their argument `cardId`, which the
+ * details ViewModel reads.
  */
 @Serializable
 data class CatalogCardDetailsRoute(val cardId: String)
@@ -15,14 +16,14 @@ data class CatalogCardDetailsRoute(val cardId: String)
 @Serializable
 data class CollectionCardDetailsRoute(val cardId: String)
 
-fun NavGraphBuilder.catalogCardDetailsScreen() {
+fun NavGraphBuilder.catalogCardDetailsScreen(onBack: () -> Unit) {
     composable<CatalogCardDetailsRoute> {
-        CardDetailsScreen()
+        CardDetailsScreen(onBack = onBack)
     }
 }
 
-fun NavGraphBuilder.collectionCardDetailsScreen() {
+fun NavGraphBuilder.collectionCardDetailsScreen(onBack: () -> Unit) {
     composable<CollectionCardDetailsRoute> {
-        CardDetailsScreen()
+        CardDetailsScreen(onBack = onBack)
     }
 }
