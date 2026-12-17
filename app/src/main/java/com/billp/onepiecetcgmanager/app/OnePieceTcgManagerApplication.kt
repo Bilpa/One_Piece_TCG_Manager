@@ -7,6 +7,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.billp.onepiecetcgmanager.core.common.di.ApplicationScope
+import com.billp.onepiecetcgmanager.data.catalog.remote.CatalogUpdateScheduler
 import com.billp.onepiecetcgmanager.data.images.SavedImageSyncScheduler
 import com.billp.onepiecetcgmanager.domain.usecase.EnsureCatalogImported
 import dagger.Lazy
@@ -30,6 +31,9 @@ class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factor
     lateinit var savedImageSyncScheduler: SavedImageSyncScheduler
 
     @Inject
+    lateinit var catalogUpdateScheduler: CatalogUpdateScheduler
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -49,6 +53,8 @@ class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factor
         applicationScope.launch { ensureCatalogImported() }
         // Saves the images of owned cards on the device and removes those of cards no longer owned.
         applicationScope.launch { savedImageSyncScheduler.keepImagesInSync() }
+        // Checks weekly for a newer published catalog.
+        applicationScope.launch { catalogUpdateScheduler.schedule() }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader.get()

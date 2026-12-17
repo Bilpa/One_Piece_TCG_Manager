@@ -16,6 +16,7 @@ import com.billp.onepiecetcgmanager.domain.model.CatalogVersion
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
 import com.billp.onepiecetcgmanager.domain.model.Quantity
 import com.billp.onepiecetcgmanager.domain.model.Rarity
+import com.billp.onepiecetcgmanager.domain.usecase.CatalogImportLock
 import com.billp.onepiecetcgmanager.domain.usecase.EnsureCatalogImported
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardSets
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveOwnedQuantities
@@ -61,7 +62,7 @@ class CatalogViewModelTest {
     )
     private val collection = FakeCollectionRepository(catalog)
     private val imports = FakeCatalogImportRepository()
-    private val ensureCatalogImported = EnsureCatalogImported(imports)
+    private val ensureCatalogImported = EnsureCatalogImported(imports, CatalogImportLock())
 
     // Created on first use, after the rule has replaced the main dispatcher.
     private val viewModel by lazy {

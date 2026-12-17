@@ -44,3 +44,25 @@ sealed interface CatalogImportStatus {
             }
     }
 }
+
+/** Progress of a check for a newer published catalog. */
+sealed interface CatalogUpdateStatus {
+    data object Idle : CatalogUpdateStatus
+    data object Checking : CatalogUpdateStatus
+
+    data class Finished(
+        val results: List<CatalogImportResult>,
+        val outcome: CatalogCheckOutcome,
+    ) : CatalogUpdateStatus
+}
+
+/**
+ * Summarizes per-language results: updated if any language was imported, otherwise failed if any
+ * language could not be checked or imported, otherwise up to date.
+ */
+fun List<CatalogImportResult>.checkOutcome(): CatalogCheckOutcome = when {
+    any { it is CatalogImportResult.Imported } -> CatalogCheckOutcome.UPDATED
+    any { it is CatalogImportResult.Failed || it is CatalogImportResult.UnsupportedFormat } ->
+        CatalogCheckOutcome.FAILED
+    else -> CatalogCheckOutcome.UP_TO_DATE
+}
