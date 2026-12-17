@@ -4,12 +4,15 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.billp.onepiecetcgmanager.R
+import com.billp.onepiecetcgmanager.core.ui.CARD_TILE_TAG
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +50,50 @@ class OnePieceTcgManagerAppTest {
 
         composeRule.onNodeWithText(string(R.string.nav_collection)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.collection_placeholder)).assertIsDisplayed()
+    }
+
+    @Test
+    fun cardDetailsOpenInsideTheCatalogTab() {
+        openFirstCatalogCard()
+
+        composeRule.onNodeWithText(string(R.string.card_details_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
+
+        Espresso.pressBack()
+
+        composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
+        composeRule.onNodeWithText(string(R.string.catalog_search_hint)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theCatalogTabKeepsOpenCardDetailsWhenSwitchingTabs() {
+        openFirstCatalogCard()
+
+        composeRule.onNodeWithText(string(R.string.nav_collection)).performClick()
+        composeRule.onNodeWithText(string(R.string.collection_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.card_details_placeholder)).assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingTheCurrentTabAgainReturnsToItsFirstScreen() {
+        openFirstCatalogCard()
+        composeRule.onNodeWithText(string(R.string.card_details_placeholder)).assertIsDisplayed()
+
+        composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.catalog_search_hint)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
+    }
+
+    /** Opens the Catalog tab and the first card, waiting for a first-launch catalog import. */
+    private fun openFirstCatalogCard() {
+        composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
+        composeRule.waitUntil(timeoutMillis = 60_000) {
+            composeRule.onAllNodesWithTag(CARD_TILE_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithTag(CARD_TILE_TAG).onFirst().performClick()
     }
 
     private fun string(@StringRes id: Int): String =

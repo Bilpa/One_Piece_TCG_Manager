@@ -61,6 +61,7 @@ private val MIN_TILE_WIDTH = 104.dp
 /** Browse and search all catalog cards, connected to its [CatalogViewModel]. */
 @Composable
 fun CatalogScreen(
+    onCardClick: (cardId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
@@ -81,6 +82,7 @@ fun CatalogScreen(
             onSortSelected = viewModel::onSortSelected,
             onClearFilters = viewModel::onClearFilters,
             onRetryImport = viewModel::onRetryImport,
+            onCardClick = onCardClick,
         ),
         modifier = modifier,
     )
@@ -97,6 +99,7 @@ data class CatalogActions(
     val onSortSelected: (CardSort) -> Unit = {},
     val onClearFilters: () -> Unit = {},
     val onRetryImport: () -> Unit = {},
+    val onCardClick: (cardId: String) -> Unit = {},
 )
 
 /** Browse and search all catalog cards. */
@@ -137,7 +140,7 @@ fun CatalogScreen(
         when {
             cards.itemCount > 0 -> {
                 CatalogStatusBanner(uiState.status, actions.onRetryImport)
-                CardGrid(cards, uiState.ownedQuantities)
+                CardGrid(cards, uiState.ownedQuantities, actions.onCardClick)
             }
             uiState.status == CatalogStatus.PREPARING -> Preparing()
             // A query against the local database; brief enough to show nothing meanwhile.
@@ -251,7 +254,11 @@ private fun CatalogStatusBanner(status: CatalogStatus, onRetryImport: () -> Unit
 }
 
 @Composable
-private fun CardGrid(cards: LazyPagingItems<Card>, ownedQuantities: Map<String, Int>) {
+private fun CardGrid(
+    cards: LazyPagingItems<Card>,
+    ownedQuantities: Map<String, Int>,
+    onCardClick: (cardId: String) -> Unit,
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(MIN_TILE_WIDTH),
         contentPadding = PaddingValues(16.dp),
@@ -261,7 +268,11 @@ private fun CardGrid(cards: LazyPagingItems<Card>, ownedQuantities: Map<String, 
     ) {
         items(count = cards.itemCount, key = cards.itemKey { it.id }) { index ->
             cards[index]?.let { card ->
-                CardTile(card = card, ownedQuantity = ownedQuantities[card.id] ?: 0)
+                CardTile(
+                    card = card,
+                    ownedQuantity = ownedQuantities[card.id] ?: 0,
+                    onClick = { onCardClick(card.id) },
+                )
             }
         }
     }

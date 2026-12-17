@@ -75,6 +75,16 @@ class CatalogScreenTest {
     }
 
     @Test
+    fun tappingACardReportsItsId() {
+        val opened = mutableListOf<String>()
+        show(cards = listOf(zoro, zoroJapanese), actions = CatalogActions(onCardClick = { opened += it }))
+
+        composeRule.onNodeWithText("ロロノア・ゾロ").performClick()
+
+        assertEquals(listOf(zoroJapanese.id), opened)
+    }
+
+    @Test
     fun preparingCatalogIsShownWhileTheImportRuns() {
         show(uiState = CatalogUiState(status = CatalogStatus.PREPARING))
 

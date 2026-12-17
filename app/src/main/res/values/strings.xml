@@ -9,6 +9,7 @@
     <!-- Placeholder screens (Milestone 0 navigation skeleton) -->
     <string name="collection_placeholder">Your collection will appear here.</string>
     <string name="settings_placeholder">Settings will appear here.</string>
+    <string name="card_details_placeholder">Card details will appear here.</string>
 
     <!-- Common actions -->
     <string name="action_retry">Retry</string>

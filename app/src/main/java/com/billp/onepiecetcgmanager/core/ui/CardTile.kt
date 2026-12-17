@@ -29,6 +29,9 @@ import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardType
 import com.billp.onepiecetcgmanager.domain.model.Rarity
 
+/** Test tag of every card tile. */
+const val CARD_TILE_TAG = "cardTile"
+
 /** Test tag of the owned quantity badge. */
 const val CARD_OWNED_BADGE_TAG = "cardOwnedBadge"
 
@@ -48,6 +51,7 @@ fun CardTile(
 ) {
     Column(
         modifier = modifier
+            .testTag(CARD_TILE_TAG)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) {},
     ) {

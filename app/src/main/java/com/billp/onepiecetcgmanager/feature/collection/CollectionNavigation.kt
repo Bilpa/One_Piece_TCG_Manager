@@ -4,6 +4,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
 
+/** The Collection tab's navigation graph; it starts at [CollectionRoute]. */
+@Serializable
+data object CollectionGraph
+
 @Serializable
 data object CollectionRoute
 
