@@ -52,6 +52,13 @@ interface CardDao {
     @Query("DELETE FROM card_colors WHERE cardId IN (:cardIds)")
     suspend fun deleteColors(cardIds: List<String>)
 
+    /** Marks every card of [language] archived; an import then re-activates the cards it contains. */
+    @Query("UPDATE cards SET isArchived = 1 WHERE language = :language")
+    suspend fun archiveAll(language: String)
+
+    @Query("SELECT COUNT(*) FROM cards WHERE language = :language AND isArchived = 1")
+    suspend fun countArchived(language: String): Int
+
     /**
      * Inserts or updates cards and replaces their colors. Upserting never deletes a card row, so
      * collection entries referencing it are unaffected.
