@@ -3,6 +3,8 @@ package com.billp.onepiecetcgmanager.app
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
@@ -29,7 +31,7 @@ class OnePieceTcgManagerAppTest {
     @Test
     fun startsOnCollection() {
         composeRule.onNodeWithText(string(R.string.nav_collection)).assertIsSelected()
-        composeRule.onNodeWithText(string(R.string.collection_placeholder)).assertIsDisplayed()
+        assertCollectionScreenShown()
     }
 
     @Test
@@ -51,7 +53,7 @@ class OnePieceTcgManagerAppTest {
         Espresso.pressBack()
 
         composeRule.onNodeWithText(string(R.string.nav_collection)).assertIsSelected()
-        composeRule.onNodeWithText(string(R.string.collection_placeholder)).assertIsDisplayed()
+        assertCollectionScreenShown()
     }
 
     @Test
@@ -81,7 +83,7 @@ class OnePieceTcgManagerAppTest {
         openFirstCatalogCard()
 
         composeRule.onNodeWithText(string(R.string.nav_collection)).performClick()
-        composeRule.onNodeWithText(string(R.string.collection_placeholder)).assertIsDisplayed()
+        assertCollectionScreenShown()
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
 
         composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
@@ -98,6 +100,44 @@ class OnePieceTcgManagerAppTest {
         composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
     }
 
+    @Test
+    fun ownedCardOpensFromTheCollectionInsideTheCollectionTab() {
+        openFirstCatalogCard()
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.action_add)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.nav_collection)).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag(CARD_TILE_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Newest first, so the first tile is the card just added.
+        composeRule.onAllNodesWithTag(CARD_TILE_TAG).onFirst().performClick()
+        waitForCardDetails()
+
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.nav_collection)).assertIsSelected()
+        removeAllCopiesOfOpenCard()
+    }
+
+    /** The collection shows either its empty state or its search field, depending on its content. */
+    private fun assertCollectionScreenShown() {
+        composeRule.onNode(
+            hasText(string(R.string.collection_empty)) or hasText(string(R.string.collection_search_hint)),
+        ).assertIsDisplayed()
+    }
+
+    /** Removes the open card's unassessed copies, so the test leaves the collection as it found it. */
+    private fun removeAllCopiesOfOpenCard() {
+        val removeCopy = hasContentDescription(string(R.string.card_details_remove_copy))
+        while (composeRule.onAllNodes(removeCopy).fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNode(removeCopy).performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_entry)).performClick()
+        composeRule.onNodeWithText(string(R.string.action_remove)).performClick()
+        composeRule.onNodeWithText(string(R.string.card_details_not_owned)).performScrollTo().assertIsDisplayed()
+    }
+
     /** Opens the Catalog tab and the first card, waiting for a first-launch catalog import. */
     private fun openFirstCatalogCard() {
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
@@ -105,6 +145,14 @@ class OnePieceTcgManagerAppTest {
             composeRule.onAllNodesWithTag(CARD_TILE_TAG).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onAllNodesWithTag(CARD_TILE_TAG).onFirst().performClick()
+        waitForCardDetails()
+    }
+
+    /** Card details load from the database off the main thread, which Compose does not wait for. */
+    private fun waitForCardDetails() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasText(string(R.string.card_details_add))).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun string(@StringRes id: Int): String =

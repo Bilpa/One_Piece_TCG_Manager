@@ -7,7 +7,6 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Placeholder screens (Milestone 0 navigation skeleton) -->
-    <string name="collection_placeholder">Your collection will appear here.</string>
     <string name="settings_placeholder">Settings will appear here.</string>
 
     <!-- Common actions -->
@@ -16,6 +15,7 @@
     <string name="action_add">Add</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_remove">Remove</string>
+    <string name="action_clear_search">Clear search</string>
 
     <!-- Card attributes -->
     <string name="language_english">English</string>
@@ -78,10 +78,27 @@
     <string name="sort_number">Number</string>
     <string name="sort_name">Name</string>
     <string name="sort_rarity">Rarity</string>
+    <string name="sort_date_added">Date added</string>
+
+    <!-- Collection -->
+    <string name="collection_search_hint">Search your collection</string>
+    <!-- Collection totals, e.g. "12 cards · 30 copies". -->
+    <string name="collection_summary">%1$s · %2$s</string>
+    <plurals name="collection_summary_cards">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <plurals name="collection_summary_copies">
+        <item quantity="one">%d copy</item>
+        <item quantity="other">%d copies</item>
+    </plurals>
+    <string name="collection_empty">Your collection is empty. Find cards in the catalog and add them here.</string>
+    <string name="collection_browse_catalog">Browse catalog</string>
+    <string name="collection_no_matches">No cards in your collection match your search.</string>
+    <string name="collection_load_failed">Your collection could not be loaded.</string>
 
     <!-- Catalog -->
     <string name="catalog_search_hint">Search by name or number</string>
-    <string name="catalog_search_clear">Clear search</string>
     <string name="catalog_preparing">Preparing the card catalog…</string>
     <string name="catalog_import_failed">The card catalog could not be prepared.</string>
     <string name="catalog_import_failed_partial">Part of the card catalog could not be prepared.</string>

@@ -11,8 +11,11 @@ data object CollectionGraph
 @Serializable
 data object CollectionRoute
 
-fun NavGraphBuilder.collectionScreen() {
+fun NavGraphBuilder.collectionScreen(
+    onCardClick: (cardId: String) -> Unit,
+    onBrowseCatalog: () -> Unit,
+) {
     composable<CollectionRoute> {
-        CollectionScreen()
+        CollectionScreen(onCardClick = onCardClick, onBrowseCatalog = onBrowseCatalog)
     }
 }
