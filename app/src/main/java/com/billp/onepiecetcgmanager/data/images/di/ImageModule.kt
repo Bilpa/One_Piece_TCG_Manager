@@ -4,11 +4,19 @@ import android.content.Context
 import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.billp.onepiecetcgmanager.core.common.di.IoDispatcher
+import com.billp.onepiecetcgmanager.data.images.CardImageMapper
+import com.billp.onepiecetcgmanager.data.images.CardImageStore
+import com.billp.onepiecetcgmanager.data.images.ImageDownloader
+import com.billp.onepiecetcgmanager.data.images.OkHttpImageDownloader
+import com.billp.onepiecetcgmanager.data.images.SavedImageSyncRequester
+import com.billp.onepiecetcgmanager.data.images.WorkManagerSavedImageSyncRequester
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
@@ -19,6 +27,9 @@ private const val IMAGE_CACHE_MAX_BYTES = 250L * 1024 * 1024
 /** Folder under the app's cache directory; the system may clear it when storage runs low. */
 internal const val IMAGE_CACHE_DIRECTORY = "card_images"
 
+/** Folder under the app's files directory for the images of owned cards. */
+internal const val SAVED_IMAGE_DIRECTORY = "card_images"
+
 @Module
 @InstallIn(SingletonComponent::class)
 object ImageModule {
@@ -28,9 +39,13 @@ object ImageModule {
     fun provideImageLoader(
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient,
+        cardImageStore: CardImageStore,
     ): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient })) }
+            .components {
+                add(CardImageMapper(cardImageStore))
+                add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
+            }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve(IMAGE_CACHE_DIRECTORY).toOkioPath())
@@ -38,4 +53,19 @@ object ImageModule {
                     .build()
             }
             .build()
+
+    @Provides
+    @Singleton
+    fun provideCardImageStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): CardImageStore = CardImageStore(context.filesDir.resolve(SAVED_IMAGE_DIRECTORY), ioDispatcher)
+
+    @Provides
+    fun provideImageDownloader(downloader: OkHttpImageDownloader): ImageDownloader = downloader
+
+    @Provides
+    fun provideSavedImageSyncRequester(
+        requester: WorkManagerSavedImageSyncRequester,
+    ): SavedImageSyncRequester = requester
 }
