@@ -64,7 +64,7 @@ class OnePieceTcgManagerAppTest {
     fun cardDetailsOpenInsideTheCatalogTab() {
         openFirstCatalogCard()
 
-        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_owned_title)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
 
         Espresso.pressBack()
@@ -90,13 +90,13 @@ class OnePieceTcgManagerAppTest {
         assertCollectionScreenShown()
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
 
-        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_owned_title)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun tappingTheCurrentTabAgainReturnsToItsFirstScreen() {
         openFirstCatalogCard()
-        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_owned_title)).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
 
@@ -118,7 +118,7 @@ class OnePieceTcgManagerAppTest {
         composeRule.onAllNodes(cardItem).onFirst().performClick()
         waitForCardDetails()
 
-        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_add_copy)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.nav_collection)).assertIsSelected()
         removeAllCopiesOfOpenCard()
     }
@@ -155,7 +155,7 @@ class OnePieceTcgManagerAppTest {
     /** Card details load from the database off the main thread, which Compose does not wait for. */
     private fun waitForCardDetails() {
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodes(hasText(string(R.string.card_details_add))).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasText(string(R.string.card_details_owned_title))).fetchSemanticsNodes().isNotEmpty()
         }
     }
 

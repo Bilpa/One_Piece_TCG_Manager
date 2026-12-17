@@ -114,6 +114,28 @@ class CardDetailsScreenTest {
     }
 
     @Test
+    fun ownedCardShowsTheStepperInsteadOfTheAddButton() {
+        show(loaded(entry(2)))
+
+        composeRule.onNodeWithText("2 copies").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_add)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.card_details_not_owned)).assertDoesNotExist()
+        // A single unassessed entry needs no condition label.
+        composeRule.onNodeWithText(string(R.string.condition_unknown)).assertDoesNotExist()
+    }
+
+    @Test
+    fun entriesInSeveralConditionsAreLabeled() {
+        val nearMint = entry(1).copy(id = "b", condition = CardCondition.NEAR_MINT)
+        show(loaded(entry(2), nearMint))
+
+        composeRule.onNodeWithText(string(R.string.condition_unknown)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.condition_near_mint)).assertIsDisplayed()
+        composeRule.onNodeWithText("2 copies").assertIsDisplayed()
+        composeRule.onNodeWithText("1 copy").assertIsDisplayed()
+    }
+
+    @Test
     fun lastCopyOffersRemovalInsteadOfDecrement() {
         val entry = entry(1)
         val removed = mutableListOf<CollectionEntry>()

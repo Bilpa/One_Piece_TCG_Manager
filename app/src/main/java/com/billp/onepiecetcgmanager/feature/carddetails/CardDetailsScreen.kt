@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -78,6 +80,9 @@ private const val ZOOM_START_SCALE = 0.6f
 
 /** Test tag of the zoomed-in artwork. */
 internal const val ZOOMED_CARD_TAG = "zoomedCard"
+
+/** Height of the add button and of the stepper that replaces it, fitting the stepper's touch targets. */
+private val OWNED_CONTROL_HEIGHT = 48.dp
 
 /** Most copies the add dialog offers at once. */
 private const val MAX_COPIES_TO_ADD = 99
@@ -248,75 +253,88 @@ private fun CardDetailsContent(details: CardDetails, actions: CardDetailsActions
     }
 }
 
+/**
+ * The user's copies of the card: an add button while none are owned, otherwise a quantity stepper
+ * per entry in its place.
+ */
 @Composable
 private fun OwnedSection(details: CardDetails, actions: CardDetailsActions, onAddClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.card_details_owned_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
-            if (details.ownedQuantity > 0) {
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.card_details_owned_total,
-                        details.ownedQuantity,
-                        details.ownedQuantity,
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
+        Text(
+            text = stringResource(R.string.card_details_owned_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         if (details.entries.isEmpty()) {
             Text(
                 text = stringResource(R.string.card_details_not_owned),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Button(
+                onClick = onAddClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = OWNED_CONTROL_HEIGHT),
+            ) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                Text(stringResource(R.string.card_details_add), modifier = Modifier.padding(start = 8.dp))
+            }
         }
+        // Conditions only tell entries apart, so a single unassessed entry needs no label.
+        val showConditions = details.entries.size > 1 ||
+            details.entries.any { it.condition != CardCondition.UNKNOWN }
         details.entries.forEach { entry ->
-            EntryRow(entry, actions)
-        }
-        Button(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-            Text(stringResource(R.string.card_details_add), modifier = Modifier.padding(start = 8.dp))
+            if (showConditions) {
+                Text(
+                    text = entry.condition.label(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            QuantityStepper(entry, actions)
         }
     }
 }
 
-/** One entry: its condition and a quantity stepper. On the last copy, − becomes Remove. */
+/** An entry's copies between − and + in a button-shaped pill. On the last copy, − becomes Remove. */
 @Composable
-private fun EntryRow(entry: CollectionEntry, actions: CardDetailsActions) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = entry.condition.label(),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        val isLastCopy = entry.quantity == Quantity.ONE
-        IconButton(onClick = { if (isLastCopy) actions.onRemove(entry) else actions.onDecrement(entry) }) {
-            Icon(
-                painterResource(if (isLastCopy) R.drawable.ic_delete else R.drawable.ic_remove),
-                contentDescription = stringResource(
-                    if (isLastCopy) R.string.card_details_remove_entry else R.string.card_details_remove_copy,
+private fun QuantityStepper(entry: CollectionEntry, actions: CardDetailsActions) {
+    Surface(
+        shape = ButtonDefaults.shape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = OWNED_CONTROL_HEIGHT),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val isLastCopy = entry.quantity == Quantity.ONE
+            IconButton(onClick = { if (isLastCopy) actions.onRemove(entry) else actions.onDecrement(entry) }) {
+                Icon(
+                    painterResource(if (isLastCopy) R.drawable.ic_delete else R.drawable.ic_remove),
+                    contentDescription = stringResource(
+                        if (isLastCopy) R.string.card_details_remove_entry else R.string.card_details_remove_copy,
+                    ),
+                )
+            }
+            Text(
+                text = pluralStringResource(
+                    R.plurals.card_details_owned_total,
+                    entry.quantity.value,
+                    entry.quantity.value,
                 ),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
             )
-        }
-        Text(
-            text = entry.quantity.value.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 32.dp),
-        )
-        IconButton(onClick = { actions.onIncrement(entry) }) {
-            Icon(
-                painterResource(R.drawable.ic_add),
-                contentDescription = stringResource(R.string.card_details_add_copy),
-            )
+            IconButton(onClick = { actions.onIncrement(entry) }) {
+                Icon(
+                    painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.card_details_add_copy),
+                )
+            }
         }
     }
 }
