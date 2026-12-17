@@ -214,6 +214,15 @@ class RoomCardCatalogRepositoryTest {
     }
 
     @Test
+    fun getSetReturnsTheSetOrNull() = runTest {
+        val romanceDawn = CardSet("en:569101", CardLanguage.ENGLISH, "OP-01", "Romance Dawn")
+        database.cardSetDao().upsertSets(listOf(romanceDawn.toEntity()))
+
+        assertEquals(romanceDawn, repository.getSet(romanceDawn.id))
+        assertNull(repository.getSet("en:missing"))
+    }
+
+    @Test
     fun installedVersionIsPerLanguage() = runTest {
         val version = CatalogVersion(CardLanguage.ENGLISH, Instant.parse("2026-12-01T03:00:00Z"))
         database.catalogVersionDao().upsert(version.toEntity())

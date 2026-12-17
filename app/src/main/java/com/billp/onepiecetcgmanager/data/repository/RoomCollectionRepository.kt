@@ -21,6 +21,9 @@ class RoomCollectionRepository @Inject constructor(
     override fun observeOwnedQuantities(): Flow<Map<String, Int>> =
         collectionDao.observeOwnedQuantities().map { rows -> rows.associate { it.cardId to it.quantity } }
 
+    override fun observeEntriesForCard(cardId: String): Flow<List<CollectionEntry>> =
+        collectionDao.observeEntriesForCard(cardId).map { entries -> entries.map { it.toDomain() } }
+
     override suspend fun getEntry(id: String): CollectionEntry? = collectionDao.getEntry(id)?.toDomain()
 
     override suspend fun findEntry(cardId: String, condition: CardCondition): CollectionEntry? =

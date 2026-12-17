@@ -34,9 +34,16 @@ fun OnePieceTcgManagerApp(
         bottomBar = {
             NavigationBar {
                 TopLevelDestination.entries.forEach { destination ->
+                    val selected = currentDestination.isOn(destination)
                     NavigationBarItem(
-                        selected = currentDestination.isOn(destination),
-                        onClick = { navController.navigateToTopLevel(destination) },
+                        selected = selected,
+                        onClick = {
+                            if (selected) {
+                                navController.returnToStart(destination)
+                            } else {
+                                navController.navigateToTopLevel(destination)
+                            }
+                        },
                         icon = {
                             Icon(
                                 painter = painterResource(destination.iconRes),
@@ -59,6 +66,11 @@ fun OnePieceTcgManagerApp(
 
 private fun NavDestination?.isOn(destination: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+
+/** Tapping the current tab again closes the screens opened in it, back to its first screen. */
+private fun NavHostController.returnToStart(destination: TopLevelDestination) {
+    popBackStack(destination.startRoute, inclusive = false)
+}
 
 /**
  * Switches tabs without growing the back stack: each tab keeps its own

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CardType
@@ -61,6 +62,18 @@ fun CardType.label(): String = when (this) {
     CardType.Stage -> stringResource(R.string.card_type_stage)
     is CardType.Unknown -> sourceValue
 }
+
+@Composable
+fun CardCondition.label(): String = stringResource(
+    when (this) {
+        CardCondition.NEAR_MINT -> R.string.condition_near_mint
+        CardCondition.LIGHTLY_PLAYED -> R.string.condition_lightly_played
+        CardCondition.MODERATELY_PLAYED -> R.string.condition_moderately_played
+        CardCondition.HEAVILY_PLAYED -> R.string.condition_heavily_played
+        CardCondition.DAMAGED -> R.string.condition_damaged
+        CardCondition.UNKNOWN -> R.string.condition_unknown
+    },
+)
 
 /** The set's code and name, plus its language when sets of several languages are listed together. */
 @Composable

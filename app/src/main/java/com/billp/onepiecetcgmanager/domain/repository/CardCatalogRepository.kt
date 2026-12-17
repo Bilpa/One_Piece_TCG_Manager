@@ -23,6 +23,9 @@ interface CardCatalogRepository {
     /** The card with [id], including archived cards, or null if there is none. */
     suspend fun getCard(id: String): Card?
 
+    /** The set with [id], or null if there is none. */
+    suspend fun getSet(id: String): CardSet?
+
     /** Sets in [language], ordered by set ID. */
     fun observeSets(language: CardLanguage): Flow<List<CardSet>>
 
