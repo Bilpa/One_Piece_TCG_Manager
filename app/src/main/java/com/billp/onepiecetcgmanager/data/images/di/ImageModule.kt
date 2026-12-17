@@ -5,9 +5,12 @@ import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.billp.onepiecetcgmanager.core.common.di.IoDispatcher
+import com.billp.onepiecetcgmanager.data.images.CardImageMapper
 import com.billp.onepiecetcgmanager.data.images.CardImageStore
 import com.billp.onepiecetcgmanager.data.images.ImageDownloader
 import com.billp.onepiecetcgmanager.data.images.OkHttpImageDownloader
+import com.billp.onepiecetcgmanager.data.images.SavedImageSyncRequester
+import com.billp.onepiecetcgmanager.data.images.WorkManagerSavedImageSyncRequester
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -36,9 +39,13 @@ object ImageModule {
     fun provideImageLoader(
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient,
+        cardImageStore: CardImageStore,
     ): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient })) }
+            .components {
+                add(CardImageMapper(cardImageStore))
+                add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
+            }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve(IMAGE_CACHE_DIRECTORY).toOkioPath())
@@ -56,4 +63,9 @@ object ImageModule {
 
     @Provides
     fun provideImageDownloader(downloader: OkHttpImageDownloader): ImageDownloader = downloader
+
+    @Provides
+    fun provideSavedImageSyncRequester(
+        requester: WorkManagerSavedImageSyncRequester,
+    ): SavedImageSyncRequester = requester
 }

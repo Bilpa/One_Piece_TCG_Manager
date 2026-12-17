@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.data.images
 
+import com.billp.onepiecetcgmanager.domain.model.Card
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,9 @@ class CardImageStore(
     /** The saved image of [cardId], or null if there is none or the folder has not been read yet. */
     fun savedFile(cardId: String): File? =
         if (savedIds.value?.contains(cardId) == true) fileFor(cardId) else null
+
+    /** What to load for [card]'s artwork: its saved image if there is one, otherwise its URL. */
+    fun imageModel(card: Card): Any? = savedFile(card.id) ?: card.imageUrl
 
     /** The IDs of the cards with a saved image. Reads the folder on first use. */
     suspend fun savedCardIds(): Set<String> = savedIds.value ?: loadMutex.withLock {

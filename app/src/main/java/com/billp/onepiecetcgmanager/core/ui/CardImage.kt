@@ -36,8 +36,9 @@ const val CARD_ASPECT_RATIO = 63f / 88f
 const val CARD_IMAGE_PLACEHOLDER_TAG = "cardImagePlaceholder"
 
 /**
- * A card's artwork at card proportions. The card's name and number are shown in its place while
- * the image loads, when there is no image, and when it cannot be loaded (for example offline).
+ * A card's artwork at card proportions, from the image saved on the device when the card is owned,
+ * otherwise from the network or the image cache. The card's name and number are shown in its place
+ * while the image loads, when there is no image, and when it cannot be loaded (for example offline).
  *
  * @param contentDescription Read by accessibility services; null when nearby text already
  * describes the card.
@@ -48,7 +49,7 @@ fun CardImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
-    var loaded by remember(card.imageUrl) { mutableStateOf(false) }
+    var loaded by remember(card) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .aspectRatio(CARD_ASPECT_RATIO)
@@ -64,7 +65,7 @@ fun CardImage(
         }
         if (card.imageUrl != null) {
             AsyncImage(
-                model = card.imageUrl,
+                model = card,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 onState = { state -> loaded = state is AsyncImagePainter.State.Success },

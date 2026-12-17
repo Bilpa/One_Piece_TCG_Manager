@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.data.images
 
+import com.billp.onepiecetcgmanager.domain.fake.testCard
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -95,5 +96,17 @@ class CardImageStoreTest {
         assertEquals(setOf("en:OP01-002"), store.savedCardIds())
         assertNull(store.savedFile("en:OP01-001"))
         assertEquals(listOf("en%3AOP01-002"), directory.list()?.toList())
+    }
+
+    @Test
+    fun imageModelPrefersTheSavedImageOverTheUrl() = runTest {
+        val store = store()
+        val zoro = testCard(id = "en:OP01-001", imageUrl = "https://example.com/zoro.png")
+        val law = testCard(id = "en:OP01-047", imageUrl = "https://example.com/law.png")
+        store.save(zoro.id) { it.writeText("zoro") }
+
+        assertEquals(directory.resolve("en%3AOP01-001"), store.imageModel(zoro))
+        assertEquals("https://example.com/law.png", store.imageModel(law))
+        assertNull(store.imageModel(testCard(id = "en:OP01-060")))
     }
 }

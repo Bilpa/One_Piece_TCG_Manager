@@ -7,6 +7,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.billp.onepiecetcgmanager.core.common.di.ApplicationScope
+import com.billp.onepiecetcgmanager.data.images.SavedImageSyncScheduler
 import com.billp.onepiecetcgmanager.domain.usecase.EnsureCatalogImported
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
@@ -26,6 +27,9 @@ class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factor
     lateinit var ensureCatalogImported: EnsureCatalogImported
 
     @Inject
+    lateinit var savedImageSyncScheduler: SavedImageSyncScheduler
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -43,6 +47,8 @@ class OnePieceTcgManagerApplication : Application(), SingletonImageLoader.Factor
         super.onCreate()
         // Imports the bundled catalog on first launch and after an app update with a newer one.
         applicationScope.launch { ensureCatalogImported() }
+        // Saves the images of owned cards on the device and removes those of cards no longer owned.
+        applicationScope.launch { savedImageSyncScheduler.keepImagesInSync() }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader.get()
