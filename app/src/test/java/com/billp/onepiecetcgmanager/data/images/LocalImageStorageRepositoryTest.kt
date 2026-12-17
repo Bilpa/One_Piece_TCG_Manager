@@ -45,6 +45,7 @@ class LocalImageStorageRepositoryTest {
 
         assertEquals(500, usage.savedBytes)
         assertEquals(1000, usage.cachedBytes)
+        assertEquals(1024 * 1024L, usage.cacheLimitBytes)
     }
 
     @Test

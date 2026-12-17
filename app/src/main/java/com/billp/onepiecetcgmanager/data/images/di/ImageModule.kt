@@ -23,8 +23,8 @@ import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
 
-/** Size limit of the downloaded card image cache. */
-private const val IMAGE_CACHE_MAX_BYTES = 250L * 1024 * 1024
+/** Size limit of the downloaded card image cache: 250 MB, as Android displays sizes. */
+private const val IMAGE_CACHE_MAX_BYTES = 250_000_000L
 
 /** Folder under the app's cache directory; the system may clear it when storage runs low. */
 internal const val IMAGE_CACHE_DIRECTORY = "card_images"

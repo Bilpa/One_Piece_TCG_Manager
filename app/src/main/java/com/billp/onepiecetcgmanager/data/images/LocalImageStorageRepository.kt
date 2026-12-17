@@ -18,6 +18,7 @@ class LocalImageStorageRepository @Inject constructor(
     override suspend fun usage(): ImageStorageUsage = ImageStorageUsage(
         savedBytes = imageStore.sizeBytes(),
         cachedBytes = withContext(ioDispatcher) { diskCache.size },
+        cacheLimitBytes = diskCache.maxSize,
     )
 
     override suspend fun clearCache() {

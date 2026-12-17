@@ -42,7 +42,7 @@ class OnePieceTcgManagerAppTest {
 
         composeRule.onNodeWithText(string(R.string.nav_settings)).performClick()
         composeRule.onNodeWithText(string(R.string.nav_settings)).assertIsSelected()
-        composeRule.onNodeWithText(string(R.string.settings_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.settings_section_appearance)).assertIsDisplayed()
     }
 
     @Test

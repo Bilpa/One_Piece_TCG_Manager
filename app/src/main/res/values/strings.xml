@@ -6,9 +6,6 @@
     <string name="nav_catalog">Catalog</string>
     <string name="nav_settings">Settings</string>
 
-    <!-- Placeholder screens (Milestone 0 navigation skeleton) -->
-    <string name="settings_placeholder">Settings will appear here.</string>
-
     <!-- Common actions -->
     <string name="action_retry">Retry</string>
     <string name="action_back">Back</string>
@@ -140,4 +137,38 @@
         <item quantity="other">Remove all %1$d copies of %2$s (%3$s)?</item>
     </plurals>
     <string name="card_details_update_failed">Your collection could not be updated.</string>
+
+    <!-- Settings -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_section_catalog">Card catalog</string>
+    <string name="settings_catalog_source">Card data from Punk Records</string>
+    <!-- Installed catalog of a language, e.g. "English: Dec 14, 2026". -->
+    <string name="settings_catalog_version">%1$s: %2$s</string>
+    <string name="settings_catalog_not_installed">Not installed</string>
+    <!-- When the catalog was last checked for updates, e.g. "Last checked: Dec 17, 2026, 10:00 AM". -->
+    <string name="settings_catalog_last_checked">Last checked: %1$s</string>
+    <string name="settings_catalog_never_checked">Not checked for updates yet</string>
+    <!-- When a check last updated the catalog, e.g. "Last updated: Dec 17, 2026, 10:00 AM". -->
+    <string name="settings_catalog_last_updated">Last updated: %1$s</string>
+    <string name="settings_catalog_check">Check for updates</string>
+    <string name="settings_catalog_checking">Checking for updates…</string>
+    <string name="settings_catalog_result_updated">The catalog has been updated.</string>
+    <string name="settings_catalog_result_up_to_date">The catalog is up to date.</string>
+    <string name="settings_catalog_result_failed">The catalog could not be updated. Check your connection and try again.</string>
+    <string name="settings_catalog_automatic">Updates are also checked automatically once a week.</string>
+    <string name="settings_catalog_attribution">One Piece Card Game card names, text and images © Eiichiro Oda/Shueisha, Toei Animation and Bandai Namco.</string>
+    <string name="settings_section_storage">Image storage</string>
+    <!-- Space used by saved images of owned cards, e.g. "Saved for your collection: 3.4 MB". -->
+    <string name="settings_storage_saved">Saved for your collection: %1$s</string>
+    <!-- Space used by cached images and the cache limit, e.g. "Cached: 52 MB of 250 MB". -->
+    <string name="settings_storage_cached">Cached: %1$s of %2$s</string>
+    <string name="settings_storage_calculating">Calculating…</string>
+    <string name="settings_storage_clear">Clear cached images</string>
+    <string name="settings_storage_note">Images of cards in your collection are kept, so they stay available offline.</string>
+    <string name="settings_section_about">About</string>
+    <!-- App version, e.g. "Version 1.0". -->
+    <string name="settings_about_version">Version %1$s</string>
 </resources>
