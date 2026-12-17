@@ -30,16 +30,12 @@ class CatalogImporter @Inject constructor(
     private val catalogVersionDao: CatalogVersionDao,
     private val transactionRunner: TransactionRunner,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-) : CatalogImportRepository {
+) : CatalogImportRepository, SnapshotImporter {
 
     override suspend fun importSnapshot(language: CardLanguage): CatalogImportResult =
         importSnapshot(language, bundledSource)
 
-    /**
-     * Imports [language] from [source] if its snapshot is newer than the installed catalog.
-     * Callers must not run imports concurrently.
-     */
-    suspend fun importSnapshot(language: CardLanguage, source: CatalogSnapshotSource): CatalogImportResult =
+    override suspend fun importSnapshot(language: CardLanguage, source: CatalogSnapshotSource): CatalogImportResult =
         withContext(ioDispatcher) {
             try {
                 import(language, PunkRecordsSnapshotReader(source))

@@ -1,6 +1,8 @@
 package com.billp.onepiecetcgmanager.data.catalog
 
 import android.content.Context
+import com.billp.onepiecetcgmanager.domain.model.CardLanguage
+import com.billp.onepiecetcgmanager.domain.model.CatalogImportResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -16,6 +18,16 @@ interface CatalogSnapshotSource {
      * May block; call it on an I/O dispatcher.
      */
     suspend fun read(path: String): String
+}
+
+/** Imports a snapshot from a given source, such as a downloaded one. */
+interface SnapshotImporter {
+
+    /**
+     * Imports [language] from [source] if its snapshot is newer than the installed catalog.
+     * Callers must not run imports concurrently.
+     */
+    suspend fun importSnapshot(language: CardLanguage, source: CatalogSnapshotSource): CatalogImportResult
 }
 
 /** Reads the snapshot bundled in the app's assets under `catalog/`. */
