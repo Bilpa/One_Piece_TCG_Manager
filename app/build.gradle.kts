@@ -36,9 +36,10 @@ android {
 
     buildTypes {
         release {
+            // Whole-app optimization. Restricting it with packageScope moved package-private Kotlin
+            // stdlib classes apart from their superclasses, crashing release builds at startup.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
