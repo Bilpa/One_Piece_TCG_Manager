@@ -124,6 +124,22 @@ class RoomCollectionRepositoryTest {
     }
 
     @Test
+    fun entriesForACardAreOldestFirstAndFollowChanges() = runTest {
+        val later = entry("b", condition = CardCondition.DAMAGED).copy(dateAdded = now.plusSeconds(60))
+        val earlier = entry("a", condition = CardCondition.NEAR_MINT)
+        collection.insert(later)
+        collection.insert(earlier)
+        collection.insert(entry("c", cardId = zoroJapanese.id))
+
+        collection.observeEntriesForCard(zoro.id).test {
+            assertEquals(listOf(earlier, later), awaitItem())
+
+            collection.delete("a")
+            assertEquals(listOf(later), awaitItem())
+        }
+    }
+
+    @Test
     fun anEntryMustReferenceAnExistingCard() = runTest {
         assertConstraintViolation { collection.insert(entry("a", cardId = "en:missing")) }
     }

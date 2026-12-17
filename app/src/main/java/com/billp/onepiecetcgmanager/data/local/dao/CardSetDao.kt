@@ -12,6 +12,9 @@ interface CardSetDao {
     @Query("SELECT * FROM card_sets WHERE language = :language ORDER BY id")
     fun observeSets(language: String): Flow<List<CardSetEntity>>
 
+    @Query("SELECT * FROM card_sets WHERE id = :id")
+    suspend fun getSet(id: String): CardSetEntity?
+
     @Upsert
     suspend fun upsertSets(sets: List<CardSetEntity>)
 }

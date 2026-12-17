@@ -40,6 +40,8 @@ class FakeCardCatalogRepository(
 
     override suspend fun getCard(id: String): Card? = cards.value.firstOrNull { it.id == id }
 
+    override suspend fun getSet(id: String): CardSet? = sets.value.firstOrNull { it.id == id }
+
     override fun observeSets(language: CardLanguage): Flow<List<CardSet>> =
         sets.map { all -> all.filter { it.language == language }.sortedBy { it.id } }
 

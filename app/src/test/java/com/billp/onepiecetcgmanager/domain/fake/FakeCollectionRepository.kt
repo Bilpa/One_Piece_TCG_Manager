@@ -29,6 +29,10 @@ class FakeCollectionRepository(
         entries.groupBy { it.cardId }.mapValues { (_, group) -> group.sumOf { it.quantity.value } }
     }
 
+    override fun observeEntriesForCard(cardId: String): Flow<List<CollectionEntry>> = entriesFlow.map { entries ->
+        entries.filter { it.cardId == cardId }.sortedWith(compareBy({ it.dateAdded }, { it.id }))
+    }
+
     override suspend fun getEntry(id: String): CollectionEntry? = entries.firstOrNull { it.id == id }
 
     override suspend fun findEntry(cardId: String, condition: CardCondition): CollectionEntry? =

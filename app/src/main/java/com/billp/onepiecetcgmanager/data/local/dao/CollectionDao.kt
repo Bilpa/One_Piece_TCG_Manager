@@ -23,6 +23,9 @@ interface CollectionDao {
     @Query("SELECT cardId, SUM(quantity) AS quantity FROM collection_entries GROUP BY cardId")
     fun observeOwnedQuantities(): Flow<List<OwnedQuantity>>
 
+    @Query("SELECT * FROM collection_entries WHERE cardId = :cardId ORDER BY dateAdded, id")
+    fun observeEntriesForCard(cardId: String): Flow<List<CollectionEntryEntity>>
+
     @Query("SELECT * FROM collection_entries WHERE id = :id")
     suspend fun getEntry(id: String): CollectionEntryEntity?
 
