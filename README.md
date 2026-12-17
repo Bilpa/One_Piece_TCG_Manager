@@ -53,6 +53,10 @@ downloaded from the official site; images of cards in the collection
 are saved on the device for offline use, and other images are cached.
 Images are not bundled with the app.
 
+The bundled snapshot is not stored in this repository. The build
+downloads it from Punk Records at the commit pinned in
+`catalog-snapshot.properties`, so the first build needs network access.
+
 
 ## Project Status
 

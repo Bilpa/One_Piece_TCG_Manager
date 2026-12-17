@@ -46,6 +46,7 @@ androidx-room-testing = { group = "androidx.room", name = "room-testing", versio
 # Aligns kotlinx-serialization artifacts; Navigation alone would pull an older core than
 # Room's schema reader (room-testing) needs.
 kotlinx-serialization-bom = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-bom", version.ref = "kotlinxSerialization" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 [plugins]
