@@ -3,10 +3,12 @@ package com.billp.onepiecetcgmanager.feature.collection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardType
 import com.billp.onepiecetcgmanager.domain.model.CollectionSort
 import com.billp.onepiecetcgmanager.domain.model.Rarity
+import com.billp.onepiecetcgmanager.domain.repository.UserPreferencesRepository
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardSets
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCollection
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,8 +21,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Keeps upstream flows alive across configuration changes. */
@@ -31,6 +35,7 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 class CollectionViewModel @Inject constructor(
     observeCollection: ObserveCollection,
     observeCardSets: ObserveCardSets,
+    private val preferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val mutableSearchText = MutableStateFlow("")
@@ -50,16 +55,18 @@ class CollectionViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { query -> observeCollection(query) }
 
-    val uiState: StateFlow<CollectionUiState> = combine<_, _, _, CollectionUiState>(
+    val uiState: StateFlow<CollectionUiState> = combine<_, _, _, _, CollectionUiState>(
         view,
         filters,
         ownedSets,
-    ) { view, filters, sets ->
+        preferencesRepository.preferences.map { it.collectionDisplayMode }.distinctUntilChanged(),
+    ) { view, filters, sets, displayMode ->
         CollectionUiState.Loaded(
             entries = view.entries,
             summary = view.summary,
             filters = filters,
             sets = sets.filter { filters.language == null || it.language == filters.language },
+            displayMode = displayMode,
         )
     }
         .catch { emit(CollectionUiState.LoadFailed) }
@@ -100,6 +107,11 @@ class CollectionViewModel @Inject constructor(
 
     fun onSortSelected(sort: CollectionSort) {
         filters.update { it.copy(sort = sort) }
+    }
+
+    /** Shows the entries in [mode] from now on, also after the app restarts. */
+    fun onDisplayModeSelected(mode: CardDisplayMode) {
+        viewModelScope.launch { preferencesRepository.setCollectionDisplayMode(mode) }
     }
 
     /** Clears the search text and every filter; the sort order is kept. */

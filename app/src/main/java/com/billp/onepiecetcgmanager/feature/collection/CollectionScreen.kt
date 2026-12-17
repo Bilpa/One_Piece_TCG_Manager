@@ -4,18 +4,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -26,13 +35,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
+import com.billp.onepiecetcgmanager.core.designsystem.component.DisplayModeToggle
 import com.billp.onepiecetcgmanager.core.designsystem.component.MessageWithAction
 import com.billp.onepiecetcgmanager.core.designsystem.component.SearchField
 import com.billp.onepiecetcgmanager.core.designsystem.component.SortChip
 import com.billp.onepiecetcgmanager.core.ui.CardFilterBar
+import com.billp.onepiecetcgmanager.core.ui.CardListItem
 import com.billp.onepiecetcgmanager.core.ui.CardTile
+import com.billp.onepiecetcgmanager.core.ui.shortLabel
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
+import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CardType
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntryWithCard
 import com.billp.onepiecetcgmanager.domain.model.CollectionSort
@@ -64,6 +78,7 @@ fun CollectionScreen(
             onCardTypeToggled = viewModel::onCardTypeToggled,
             onSortSelected = viewModel::onSortSelected,
             onClearFilters = viewModel::onClearFilters,
+            onDisplayModeSelected = viewModel::onDisplayModeSelected,
             onCardClick = onCardClick,
             onBrowseCatalog = onBrowseCatalog,
         ),
@@ -81,6 +96,7 @@ data class CollectionActions(
     val onCardTypeToggled: (CardType) -> Unit = {},
     val onSortSelected: (CollectionSort) -> Unit = {},
     val onClearFilters: () -> Unit = {},
+    val onDisplayModeSelected: (CardDisplayMode) -> Unit = {},
     val onCardClick: (cardId: String) -> Unit = {},
     val onBrowseCatalog: () -> Unit = {},
 )
@@ -120,6 +136,10 @@ private fun LoadedCollection(
     modifier: Modifier = Modifier,
 ) {
     val hasQuery = searchText.isNotBlank() || uiState.filters.isActive
+    val isList = uiState.displayMode == CardDisplayMode.LIST
+    // Each layout keeps its own scroll position while the other is shown.
+    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
     Column(modifier.fillMaxSize()) {
         SearchField(
             text = searchText,
@@ -130,30 +150,43 @@ private fun LoadedCollection(
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
         )
         Summary(uiState.summary, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-        CardFilterBar(
-            language = uiState.filters.language,
-            onLanguageSelected = actions.onLanguageSelected,
-            sets = uiState.sets,
-            selectedSetId = uiState.filters.setId,
-            onSetSelected = actions.onSetSelected,
-            colors = uiState.filters.colors,
-            onColorToggled = actions.onColorToggled,
-            rarities = uiState.filters.rarities,
-            onRarityToggled = actions.onRarityToggled,
-            cardTypes = uiState.filters.cardTypes,
-            onCardTypeToggled = actions.onCardTypeToggled,
-            showClear = hasQuery,
-            onClearFilters = actions.onClearFilters,
-            modifier = Modifier.padding(vertical = 8.dp),
-            trailingContent = {
-                SortChip(
-                    selected = uiState.filters.sort,
-                    options = CollectionSort.entries,
-                    onSelected = actions.onSortSelected,
-                    optionLabel = { it.label() },
-                )
-            },
-        )
+        // The toggle stays in view while the chips scroll.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CardFilterBar(
+                language = uiState.filters.language,
+                onLanguageSelected = actions.onLanguageSelected,
+                sets = uiState.sets,
+                selectedSetId = uiState.filters.setId,
+                onSetSelected = actions.onSetSelected,
+                colors = uiState.filters.colors,
+                onColorToggled = actions.onColorToggled,
+                rarities = uiState.filters.rarities,
+                onRarityToggled = actions.onRarityToggled,
+                cardTypes = uiState.filters.cardTypes,
+                onCardTypeToggled = actions.onCardTypeToggled,
+                showClear = hasQuery,
+                onClearFilters = actions.onClearFilters,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+                trailingContent = {
+                    SortChip(
+                        selected = uiState.filters.sort,
+                        options = CollectionSort.entries,
+                        onSelected = actions.onSortSelected,
+                        optionLabel = { it.label() },
+                    )
+                },
+            )
+            DisplayModeToggle(
+                isList = isList,
+                onToggle = {
+                    actions.onDisplayModeSelected(if (isList) CardDisplayMode.GRID else CardDisplayMode.LIST)
+                },
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        }
         if (uiState.entries.isEmpty()) {
             MessageWithAction(
                 message = stringResource(R.string.collection_no_matches),
@@ -161,7 +194,11 @@ private fun LoadedCollection(
                 onAction = actions.onClearFilters,
             )
         } else {
-            EntryGrid(uiState.entries, actions.onCardClick)
+            if (isList) {
+                EntryList(uiState.entries, uiState.sets, listState, actions.onCardClick)
+            } else {
+                EntryGrid(uiState.entries, gridState, actions.onCardClick)
+            }
         }
     }
 }
@@ -182,9 +219,14 @@ private fun Summary(summary: CollectionSummary, modifier: Modifier = Modifier) {
 
 /** One tile per entry, so copies of a card in different conditions are separate tiles. */
 @Composable
-private fun EntryGrid(entries: List<CollectionEntryWithCard>, onCardClick: (cardId: String) -> Unit) {
+private fun EntryGrid(
+    entries: List<CollectionEntryWithCard>,
+    state: LazyGridState,
+    onCardClick: (cardId: String) -> Unit,
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(MIN_TILE_WIDTH),
+        state = state,
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -193,6 +235,32 @@ private fun EntryGrid(entries: List<CollectionEntryWithCard>, onCardClick: (card
         items(entries, key = { it.entry.id }) { (entry, card) ->
             CardTile(
                 card = card,
+                ownedQuantity = entry.quantity.value,
+                onClick = { onCardClick(card.id) },
+            )
+        }
+    }
+}
+
+/** One row per entry, so copies of a card in different conditions are separate rows. */
+@Composable
+private fun EntryList(
+    entries: List<CollectionEntryWithCard>,
+    sets: List<CardSet>,
+    state: LazyListState,
+    onCardClick: (cardId: String) -> Unit,
+) {
+    val setLabels = remember(sets) { sets.associate { it.id to it.shortLabel() } }
+    LazyColumn(
+        state = state,
+        contentPadding = PaddingValues(vertical = 8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        itemsIndexed(entries, key = { _, item -> item.entry.id }) { index, (entry, card) ->
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            CardListItem(
+                card = card,
+                setLabel = card.setId?.let(setLabels::get),
                 ownedQuantity = entry.quantity.value,
                 onClick = { onCardClick(card.id) },
             )

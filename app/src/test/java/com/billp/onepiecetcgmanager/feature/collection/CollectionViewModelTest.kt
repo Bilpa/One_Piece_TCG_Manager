@@ -2,10 +2,12 @@ package com.billp.onepiecetcgmanager.feature.collection
 
 import com.billp.onepiecetcgmanager.domain.fake.FakeCardCatalogRepository
 import com.billp.onepiecetcgmanager.domain.fake.FakeCollectionRepository
+import com.billp.onepiecetcgmanager.domain.fake.FakeUserPreferencesRepository
 import com.billp.onepiecetcgmanager.domain.fake.testCard
 import com.billp.onepiecetcgmanager.domain.model.Card
 import com.billp.onepiecetcgmanager.domain.model.CardColor
 import com.billp.onepiecetcgmanager.domain.model.CardCondition
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CardType
@@ -15,6 +17,7 @@ import com.billp.onepiecetcgmanager.domain.model.CollectionSort
 import com.billp.onepiecetcgmanager.domain.model.CollectionSummary
 import com.billp.onepiecetcgmanager.domain.model.Quantity
 import com.billp.onepiecetcgmanager.domain.model.Rarity
+import com.billp.onepiecetcgmanager.domain.model.UserPreferences
 import com.billp.onepiecetcgmanager.domain.repository.CollectionRepository
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardSets
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCollection
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -61,9 +65,12 @@ class CollectionViewModelTest {
         sets = listOf(romanceDawn, starter, romanceDawnJapanese, unownedSet),
     )
     private val collection = FakeCollectionRepository(catalog)
+    private val preferences = FakeUserPreferencesRepository(
+        UserPreferences(catalogDisplayMode = CardDisplayMode.LIST),
+    )
 
     private fun TestScope.observedViewModel(repository: CollectionRepository = collection): CollectionViewModel {
-        val viewModel = CollectionViewModel(ObserveCollection(repository), ObserveCardSets(catalog))
+        val viewModel = CollectionViewModel(ObserveCollection(repository), ObserveCardSets(catalog), preferences)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -92,6 +99,25 @@ class CollectionViewModelTest {
         own(law, addedSecond = 2)
         own(zoroJapanese, addedSecond = 3)
         own(luffy, addedSecond = 4)
+    }
+
+    @Test
+    fun showsTheSavedDisplayModeOfTheCollection() = runTest {
+        val viewModel = observedViewModel()
+
+        assertEquals(CardDisplayMode.GRID, viewModel.loaded.displayMode)
+    }
+
+    @Test
+    fun selectingADisplayModeSavesIt() = runTest {
+        val viewModel = observedViewModel()
+
+        viewModel.onDisplayModeSelected(CardDisplayMode.LIST)
+        runCurrent()
+
+        assertEquals(CardDisplayMode.LIST, preferences.preferences.value.collectionDisplayMode)
+        assertEquals(CardDisplayMode.LIST, viewModel.loaded.displayMode)
+        assertEquals(CardDisplayMode.LIST, preferences.preferences.value.catalogDisplayMode)
     }
 
     @Test

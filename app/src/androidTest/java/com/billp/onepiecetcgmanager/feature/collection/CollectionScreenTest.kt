@@ -1,8 +1,10 @@
 package com.billp.onepiecetcgmanager.feature.collection
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,10 +15,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
+import com.billp.onepiecetcgmanager.core.ui.CARD_LIST_ITEM_TAG
+import com.billp.onepiecetcgmanager.core.ui.CARD_TILE_TAG
 import com.billp.onepiecetcgmanager.data.testCard
 import com.billp.onepiecetcgmanager.domain.model.Card
 import com.billp.onepiecetcgmanager.domain.model.CardColor
 import com.billp.onepiecetcgmanager.domain.model.CardCondition
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
+import com.billp.onepiecetcgmanager.domain.model.CardLanguage
+import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntryWithCard
 import com.billp.onepiecetcgmanager.domain.model.CollectionSort
@@ -54,7 +61,9 @@ class CollectionScreenTest {
         entries: List<CollectionEntryWithCard>,
         summary: CollectionSummary = CollectionSummary(entries.size, entries.sumOf { it.entry.quantity.value }),
         filters: CollectionFilters = CollectionFilters(),
-    ) = CollectionUiState.Loaded(entries, summary, filters, sets = emptyList())
+        sets: List<CardSet> = emptyList(),
+        displayMode: CardDisplayMode = CardDisplayMode.GRID,
+    ) = CollectionUiState.Loaded(entries, summary, filters, sets, displayMode)
 
     private fun show(
         uiState: CollectionUiState,
@@ -147,6 +156,45 @@ class CollectionScreenTest {
         show(CollectionUiState.LoadFailed)
 
         composeRule.onNodeWithText(string(R.string.collection_load_failed)).assertIsDisplayed()
+    }
+
+    @Test
+    fun listModeShowsARowPerEntryWithItsSetCodeAndQuantity() {
+        show(
+            loaded(
+                listOf(owned(zoro, 3), owned(law, 1)),
+                sets = listOf(CardSet("en:569101", CardLanguage.ENGLISH, "OP-01", "Romance Dawn")),
+                displayMode = CardDisplayMode.LIST,
+            ),
+        )
+
+        composeRule.onAllNodesWithTag(CARD_LIST_ITEM_TAG).assertCountEquals(2)
+        composeRule.onAllNodesWithTag(CARD_TILE_TAG).assertCountEquals(0)
+        composeRule.onNodeWithText("OP-01 · OP01-001", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("3 copies owned", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theToggleSwitchesFromGridToList() {
+        val modes = mutableListOf<CardDisplayMode>()
+        show(loaded(listOf(owned(zoro, 1))), actions = CollectionActions(onDisplayModeSelected = { modes += it }))
+
+        composeRule.onNodeWithContentDescription(string(R.string.show_as_list)).performClick()
+
+        assertEquals(listOf(CardDisplayMode.LIST), modes)
+    }
+
+    @Test
+    fun theToggleSwitchesFromListToGrid() {
+        val modes = mutableListOf<CardDisplayMode>()
+        show(
+            loaded(listOf(owned(zoro, 1)), displayMode = CardDisplayMode.LIST),
+            actions = CollectionActions(onDisplayModeSelected = { modes += it }),
+        )
+
+        composeRule.onNodeWithContentDescription(string(R.string.show_as_grid)).performClick()
+
+        assertEquals(listOf(CardDisplayMode.GRID), modes)
     }
 
     private fun string(@StringRes id: Int): String =

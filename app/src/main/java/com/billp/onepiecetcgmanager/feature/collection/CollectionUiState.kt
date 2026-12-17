@@ -1,6 +1,7 @@
 package com.billp.onepiecetcgmanager.feature.collection
 
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CardType
@@ -53,5 +54,6 @@ sealed interface CollectionUiState {
         val summary: CollectionSummary,
         val filters: CollectionFilters,
         val sets: List<CardSet>,
+        val displayMode: CardDisplayMode = CardDisplayMode.GRID,
     ) : CollectionUiState
 }
