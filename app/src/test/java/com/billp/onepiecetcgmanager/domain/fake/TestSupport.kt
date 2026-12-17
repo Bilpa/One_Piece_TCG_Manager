@@ -42,6 +42,7 @@ fun testCard(
     rarity: Rarity? = Rarity.Leader,
     cardType: CardType? = CardType.Leader,
     colors: List<CardColor> = listOf(CardColor.Red),
+    imageUrl: String? = null,
     isArchived: Boolean = false,
 ) = Card(
     id = id,
@@ -56,6 +57,6 @@ fun testCard(
     power = 5000,
     counter = null,
     effectText = null,
-    imageUrl = null,
+    imageUrl = imageUrl,
     isArchived = isArchived,
 )
