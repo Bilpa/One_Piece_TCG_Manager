@@ -19,6 +19,13 @@ class FakeCollectionRepository(
 
     val entries: List<CollectionEntry> get() = entriesFlow.value
 
+    /** When true, every write throws, standing in for a database error. */
+    var failWrites = false
+
+    private fun checkWritable() {
+        if (failWrites) throw IllegalStateException("Write failed")
+    }
+
     override fun observeEntries(): Flow<List<CollectionEntryWithCard>> = entriesFlow.map { entries ->
         entries.sortedByDescending { it.dateAdded }.map { entry ->
             CollectionEntryWithCard(entry, checkNotNull(catalog.getCard(entry.cardId)))
@@ -39,6 +46,7 @@ class FakeCollectionRepository(
         entries.firstOrNull { it.cardId == cardId && it.condition == condition }
 
     override suspend fun insert(entry: CollectionEntry) {
+        checkWritable()
         check(catalog.getCard(entry.cardId) != null) { "Unknown card ${entry.cardId}" }
         check(getEntry(entry.id) == null) { "Duplicate entry ID ${entry.id}" }
         check(findEntry(entry.cardId, entry.condition) == null) {
@@ -48,11 +56,13 @@ class FakeCollectionRepository(
     }
 
     override suspend fun update(entry: CollectionEntry) {
+        checkWritable()
         check(getEntry(entry.id) != null) { "Unknown entry ${entry.id}" }
         entriesFlow.update { all -> all.map { if (it.id == entry.id) entry else it } }
     }
 
     override suspend fun delete(id: String): Boolean {
+        checkWritable()
         val existed = getEntry(id) != null
         entriesFlow.update { all -> all.filterNot { it.id == id } }
         return existed
