@@ -24,19 +24,32 @@ internal const val MAX_RECOGNITION_SIDE = 2048
 /** A rectangle within an image, in pixels. */
 internal data class PixelRegion(val left: Int, val top: Int, val width: Int, val height: Int)
 
+/** The size of the card frame, centered in its image. */
+data class CardFrameSize(val width: Float, val height: Float)
+
+/**
+ * The card frame in an upright image of [width] × [height]: [CARD_FRAME_WIDTH_FRACTION] of the width,
+ * shaped like a card, and no taller than the image. The preview draws this frame and the photo is
+ * cropped around it, so both must use this function.
+ */
+fun cardFrameSize(width: Float, height: Float): CardFrameSize {
+    val frameWidth = width * CARD_FRAME_WIDTH_FRACTION
+    val frameHeight = frameWidth * CARD_HEIGHT_TO_WIDTH
+    return if (frameHeight <= height) {
+        CardFrameSize(frameWidth, frameHeight)
+    } else {
+        CardFrameSize(height / CARD_HEIGHT_TO_WIDTH, height)
+    }
+}
+
 /**
  * The region of an upright photo of [width] × [height] pixels to read: the centered card frame plus a
  * margin, kept within the photo.
  */
 internal fun cardRegion(width: Int, height: Int): PixelRegion {
-    var frameWidth = width * CARD_FRAME_WIDTH_FRACTION
-    var frameHeight = frameWidth * CARD_HEIGHT_TO_WIDTH
-    if (frameHeight > height) {
-        frameHeight = height.toFloat()
-        frameWidth = frameHeight / CARD_HEIGHT_TO_WIDTH
-    }
-    val regionWidth = min(width, (frameWidth * (1 + 2 * CROP_MARGIN_FRACTION)).roundToInt())
-    val regionHeight = min(height, (frameHeight * (1 + 2 * CROP_MARGIN_FRACTION)).roundToInt())
+    val frame = cardFrameSize(width.toFloat(), height.toFloat())
+    val regionWidth = min(width, (frame.width * (1 + 2 * CROP_MARGIN_FRACTION)).roundToInt())
+    val regionHeight = min(height, (frame.height * (1 + 2 * CROP_MARGIN_FRACTION)).roundToInt())
     return PixelRegion(
         left = (width - regionWidth) / 2,
         top = (height - regionHeight) / 2,
