@@ -4,8 +4,10 @@ import androidx.paging.testing.asSnapshot
 import com.billp.onepiecetcgmanager.domain.fake.FakeCardCatalogRepository
 import com.billp.onepiecetcgmanager.domain.fake.FakeCatalogImportRepository
 import com.billp.onepiecetcgmanager.domain.fake.FakeCollectionRepository
+import com.billp.onepiecetcgmanager.domain.fake.FakeUserPreferencesRepository
 import com.billp.onepiecetcgmanager.domain.fake.testCard
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSet
@@ -16,6 +18,7 @@ import com.billp.onepiecetcgmanager.domain.model.CatalogVersion
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
 import com.billp.onepiecetcgmanager.domain.model.Quantity
 import com.billp.onepiecetcgmanager.domain.model.Rarity
+import com.billp.onepiecetcgmanager.domain.model.UserPreferences
 import com.billp.onepiecetcgmanager.domain.usecase.CatalogImportLock
 import com.billp.onepiecetcgmanager.domain.usecase.EnsureCatalogImported
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardSets
@@ -63,6 +66,9 @@ class CatalogViewModelTest {
     private val collection = FakeCollectionRepository(catalog)
     private val imports = FakeCatalogImportRepository()
     private val ensureCatalogImported = EnsureCatalogImported(imports, CatalogImportLock())
+    private val preferences = FakeUserPreferencesRepository(
+        UserPreferences(collectionDisplayMode = CardDisplayMode.LIST),
+    )
 
     // Created on first use, after the rule has replaced the main dispatcher.
     private val viewModel by lazy {
@@ -71,6 +77,7 @@ class CatalogViewModelTest {
             observeCardSets = ObserveCardSets(catalog),
             observeOwnedQuantities = ObserveOwnedQuantities(collection),
             ensureCatalogImported = ensureCatalogImported,
+            preferencesRepository = preferences,
         )
     }
 
@@ -110,6 +117,25 @@ class CatalogViewModelTest {
         viewModel.onCardTypeToggled(CardType.Character)
 
         assertEquals(listOf(law), viewModel.cards.asSnapshot())
+    }
+
+    @Test
+    fun showsTheSavedDisplayModeOfTheCatalog() = runTest {
+        observeUiState()
+
+        assertEquals(CardDisplayMode.GRID, viewModel.uiState.value.displayMode)
+    }
+
+    @Test
+    fun selectingADisplayModeSavesIt() = runTest {
+        observeUiState()
+
+        viewModel.onDisplayModeSelected(CardDisplayMode.LIST)
+        runCurrent()
+
+        assertEquals(CardDisplayMode.LIST, preferences.preferences.value.catalogDisplayMode)
+        assertEquals(CardDisplayMode.LIST, viewModel.uiState.value.displayMode)
+        assertEquals(CardDisplayMode.LIST, preferences.preferences.value.collectionDisplayMode)
     }
 
     @Test

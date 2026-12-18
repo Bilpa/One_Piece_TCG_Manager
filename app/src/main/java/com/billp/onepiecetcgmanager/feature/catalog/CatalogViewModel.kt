@@ -6,11 +6,13 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.billp.onepiecetcgmanager.domain.model.Card
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSort
 import com.billp.onepiecetcgmanager.domain.model.CardType
 import com.billp.onepiecetcgmanager.domain.model.CatalogImportStatus
 import com.billp.onepiecetcgmanager.domain.model.Rarity
+import com.billp.onepiecetcgmanager.domain.repository.UserPreferencesRepository
 import com.billp.onepiecetcgmanager.domain.usecase.EnsureCatalogImported
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardSets
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveOwnedQuantities
@@ -46,6 +48,7 @@ class CatalogViewModel @Inject constructor(
     observeCardSets: ObserveCardSets,
     observeOwnedQuantities: ObserveOwnedQuantities,
     private val ensureCatalogImported: EnsureCatalogImported,
+    private val preferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val mutableSearchText = MutableStateFlow("")
@@ -61,12 +64,14 @@ class CatalogViewModel @Inject constructor(
         allSets,
         observeOwnedQuantities(),
         ensureCatalogImported.status.map(::toCatalogStatus),
-    ) { filters, sets, owned, status ->
+        preferencesRepository.preferences.map { it.catalogDisplayMode }.distinctUntilChanged(),
+    ) { filters, sets, owned, status, displayMode ->
         CatalogUiState(
             filters = filters,
             sets = sets.filter { filters.language == null || it.language == filters.language },
             ownedQuantities = owned,
             status = status,
+            displayMode = displayMode,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CatalogUiState())
 
@@ -123,6 +128,11 @@ class CatalogViewModel @Inject constructor(
     fun onClearFilters() {
         mutableSearchText.value = ""
         filters.update { CatalogFilters(sort = it.sort) }
+    }
+
+    /** Shows the cards in [mode] from now on, also after the app restarts. */
+    fun onDisplayModeSelected(mode: CardDisplayMode) {
+        viewModelScope.launch { preferencesRepository.setCatalogDisplayMode(mode) }
     }
 
     fun onRetryImport() {

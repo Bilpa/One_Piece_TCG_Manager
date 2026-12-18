@@ -57,6 +57,10 @@
         <item quantity="other">%d copies owned</item>
     </plurals>
 
+    <!-- Card list rows -->
+    <!-- Separates card details on one line, e.g. "OP-01 · OP01-001". -->
+    <string name="card_details_separator">" · "</string>
+
     <!-- Card filters -->
     <string name="filter_language">Language</string>
     <string name="filter_language_all">All languages</string>
@@ -70,6 +74,8 @@
     <!-- Filter chip with the number of selected values, e.g. "Color (2)". -->
     <string name="filter_with_count">%1$s (%2$d)</string>
     <string name="filter_clear">Clear filters</string>
+    <string name="show_as_list">Show as list</string>
+    <string name="show_as_grid">Show as grid</string>
     <!-- Sort chip with the selected order, e.g. "Sort: Number". -->
     <string name="sort_with_value">Sort: %1$s</string>
     <string name="sort_number">Number</string>

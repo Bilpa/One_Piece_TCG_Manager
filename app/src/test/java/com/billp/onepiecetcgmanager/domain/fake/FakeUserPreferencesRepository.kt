@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.domain.fake
 
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheck
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheckOutcome
 import com.billp.onepiecetcgmanager.domain.model.ThemeMode
@@ -30,5 +31,13 @@ class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()
                 },
             )
         }
+    }
+
+    override suspend fun setCatalogDisplayMode(mode: CardDisplayMode) {
+        state.update { it.copy(catalogDisplayMode = mode) }
+    }
+
+    override suspend fun setCollectionDisplayMode(mode: CardDisplayMode) {
+        state.update { it.copy(collectionDisplayMode = mode) }
     }
 }

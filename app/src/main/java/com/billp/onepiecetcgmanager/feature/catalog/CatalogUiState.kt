@@ -1,6 +1,7 @@
 package com.billp.onepiecetcgmanager.feature.catalog
 
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardQuery
 import com.billp.onepiecetcgmanager.domain.model.CardSet
@@ -52,4 +53,5 @@ data class CatalogUiState(
     /** Owned copies per card ID. */
     val ownedQuantities: Map<String, Int> = emptyMap(),
     val status: CatalogStatus = CatalogStatus.PREPARING,
+    val displayMode: CardDisplayMode = CardDisplayMode.GRID,
 )

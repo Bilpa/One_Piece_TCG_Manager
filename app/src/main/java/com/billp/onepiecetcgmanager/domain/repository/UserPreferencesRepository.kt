@@ -1,5 +1,6 @@
 package com.billp.onepiecetcgmanager.domain.repository
 
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheck
 import com.billp.onepiecetcgmanager.domain.model.ThemeMode
 import com.billp.onepiecetcgmanager.domain.model.UserPreferences
@@ -15,4 +16,8 @@ interface UserPreferencesRepository {
 
     /** Records [check] as the latest catalog check, and as the latest update if it updated the catalog. */
     suspend fun recordCatalogCheck(check: CatalogCheck)
+
+    suspend fun setCatalogDisplayMode(mode: CardDisplayMode)
+
+    suspend fun setCollectionDisplayMode(mode: CardDisplayMode)
 }

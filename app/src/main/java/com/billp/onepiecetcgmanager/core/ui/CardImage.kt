@@ -42,12 +42,15 @@ const val CARD_IMAGE_PLACEHOLDER_TAG = "cardImagePlaceholder"
  *
  * @param contentDescription Read by accessibility services; null when nearby text already
  * describes the card.
+ * @param showPlaceholderText False for thumbnails too small for the name and number, which then
+ * show an empty frame instead.
  */
 @Composable
 fun CardImage(
     card: Card,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    showPlaceholderText: Boolean = true,
 ) {
     var loaded by remember(card) { mutableStateOf(false) }
     Box(
@@ -60,7 +63,7 @@ fun CardImage(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (!loaded) {
+        if (!loaded && showPlaceholderText) {
             CardImagePlaceholder(card)
         }
         if (card.imageUrl != null) {

@@ -10,6 +10,15 @@ enum class ThemeMode {
     LIGHT,
 }
 
+/** How a screen lays out its cards. */
+enum class CardDisplayMode {
+    /** Card images in a grid. */
+    GRID,
+
+    /** One row per card with its image and main details. */
+    LIST,
+}
+
 /** The outcome of a catalog update check, summarized over all languages. */
 enum class CatalogCheckOutcome {
     /** At least one language was updated. */
@@ -35,4 +44,6 @@ data class UserPreferences(
     val lastCatalogCheck: CatalogCheck? = null,
     /** When a check last updated the catalog; null if no check has updated it yet. */
     val lastCatalogUpdateAt: Instant? = null,
+    val catalogDisplayMode: CardDisplayMode = CardDisplayMode.GRID,
+    val collectionDisplayMode: CardDisplayMode = CardDisplayMode.GRID,
 )

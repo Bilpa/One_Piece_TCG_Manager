@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheck
 import com.billp.onepiecetcgmanager.domain.model.CatalogCheckOutcome
 import com.billp.onepiecetcgmanager.domain.model.ThemeMode
@@ -45,6 +46,14 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         }
     }
 
+    override suspend fun setCatalogDisplayMode(mode: CardDisplayMode) {
+        dataStore.edit { it[CATALOG_DISPLAY_MODE] = mode.name }
+    }
+
+    override suspend fun setCollectionDisplayMode(mode: CardDisplayMode) {
+        dataStore.edit { it[COLLECTION_DISPLAY_MODE] = mode.name }
+    }
+
     private fun Preferences.toUserPreferences(): UserPreferences {
         val defaults = UserPreferences()
         val checkedAt = this[CATALOG_CHECKED_AT]
@@ -57,6 +66,10 @@ class DataStoreUserPreferencesRepository @Inject constructor(
                 null
             },
             lastCatalogUpdateAt = this[CATALOG_UPDATED_AT]?.let(Instant::ofEpochMilli),
+            catalogDisplayMode = enumValueOrNull<CardDisplayMode>(this[CATALOG_DISPLAY_MODE])
+                ?: defaults.catalogDisplayMode,
+            collectionDisplayMode = enumValueOrNull<CardDisplayMode>(this[COLLECTION_DISPLAY_MODE])
+                ?: defaults.collectionDisplayMode,
         )
     }
 
@@ -68,5 +81,7 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         val CATALOG_CHECKED_AT = longPreferencesKey("catalog_checked_at")
         val CATALOG_CHECK_OUTCOME = stringPreferencesKey("catalog_check_outcome")
         val CATALOG_UPDATED_AT = longPreferencesKey("catalog_updated_at")
+        val CATALOG_DISPLAY_MODE = stringPreferencesKey("catalog_display_mode")
+        val COLLECTION_DISPLAY_MODE = stringPreferencesKey("collection_display_mode")
     }
 }
