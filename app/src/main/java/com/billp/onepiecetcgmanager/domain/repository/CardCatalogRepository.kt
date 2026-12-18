@@ -23,6 +23,12 @@ interface CardCatalogRepository {
     /** The card with [id], including archived cards, or null if there is none. */
     suspend fun getCard(id: String): Card?
 
+    /**
+     * Active cards with exactly [cardNumber], such as `OP01-001`: every language and variant
+     * printing of it, ordered by card ID.
+     */
+    suspend fun cardsByNumber(cardNumber: String): List<Card>
+
     /** The set with [id], or null if there is none. */
     suspend fun getSet(id: String): CardSet?
 

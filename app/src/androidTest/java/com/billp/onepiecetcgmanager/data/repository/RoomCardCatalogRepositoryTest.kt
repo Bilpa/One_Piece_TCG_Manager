@@ -68,6 +68,21 @@ class RoomCardCatalogRepositoryTest {
     }
 
     @Test
+    fun cardsByNumberReturnsEveryActivePrintingOfThatNumber() = runTest {
+        assertEquals(
+            listOf(zoro.id, zoroAltArt.id, zoroJapanese.id),
+            repository.cardsByNumber("OP01-001").map { it.id },
+        )
+    }
+
+    @Test
+    fun cardsByNumberMatchesTheWholeNumberOnly() = runTest {
+        // OP01-003 is archived; a partial number matches nothing.
+        assertEquals(emptyList<String>(), repository.cardsByNumber("OP01-003").map { it.id })
+        assertEquals(emptyList<String>(), repository.cardsByNumber("OP01-00").map { it.id })
+    }
+
+    @Test
     fun textMatchesNameCaseInsensitively() = runTest {
         assertEquals(listOf(zoro.id, zoroAltArt.id), ids(CardQuery(text = "zORo")))
     }
