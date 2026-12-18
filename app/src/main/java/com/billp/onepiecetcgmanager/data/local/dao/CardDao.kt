@@ -61,6 +61,11 @@ interface CardDao {
     @Query("SELECT * FROM cards WHERE id = :id")
     suspend fun getCard(id: String): CardWithColors?
 
+    /** Active cards with exactly [cardNumber], in every language and variant, ordered by ID. */
+    @Transaction
+    @Query("SELECT * FROM cards WHERE cardNumber = :cardNumber AND isArchived = 0 ORDER BY id")
+    suspend fun getCardsByNumber(cardNumber: String): List<CardWithColors>
+
     @Upsert
     suspend fun upsertCards(cards: List<CardEntity>)
 
