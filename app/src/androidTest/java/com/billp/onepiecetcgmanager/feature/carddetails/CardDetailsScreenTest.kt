@@ -84,7 +84,7 @@ class CardDetailsScreenTest {
     fun addDialogAddsTheChosenNumberOfCopies() {
         val added = mutableListOf<Int>()
         show(loaded(), CardDetailsActions(onAddToCollection = { added += it }))
-        composeRule.onNodeWithText(string(R.string.card_details_not_owned)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.card_details_not_owned)).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().performClick()
         composeRule.onNodeWithContentDescription(string(R.string.card_details_more)).performClick()
@@ -105,9 +105,9 @@ class CardDetailsScreenTest {
             CardDetailsActions(onIncrement = { incremented += it }, onDecrement = { decremented += it }),
         )
 
-        composeRule.onNodeWithText("2 copies").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_add_copy)).performClick()
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_copy)).performClick()
+        composeRule.onNodeWithText("2 copies").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_add_copy)).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_copy)).performScrollTo().performClick()
 
         assertEquals(listOf(entry), incremented)
         assertEquals(listOf(entry), decremented)
@@ -117,7 +117,7 @@ class CardDetailsScreenTest {
     fun ownedCardShowsTheStepperInsteadOfTheAddButton() {
         show(loaded(entry(2)))
 
-        composeRule.onNodeWithText("2 copies").assertIsDisplayed()
+        composeRule.onNodeWithText("2 copies").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.card_details_add)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.card_details_not_owned)).assertDoesNotExist()
         // A single unassessed entry needs no condition label.
@@ -129,10 +129,10 @@ class CardDetailsScreenTest {
         val nearMint = entry(1).copy(id = "b", condition = CardCondition.NEAR_MINT)
         show(loaded(entry(2), nearMint))
 
-        composeRule.onNodeWithText(string(R.string.condition_unknown)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.condition_near_mint)).assertIsDisplayed()
-        composeRule.onNodeWithText("2 copies").assertIsDisplayed()
-        composeRule.onNodeWithText("1 copy").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.condition_unknown)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.condition_near_mint)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("2 copies").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("1 copy").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -142,7 +142,7 @@ class CardDetailsScreenTest {
         show(loaded(entry), CardDetailsActions(onRemove = { removed += it }))
 
         composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_copy)).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_entry)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_entry)).performScrollTo().performClick()
 
         assertEquals(listOf(entry), removed)
     }
