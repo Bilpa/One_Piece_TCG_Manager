@@ -21,6 +21,11 @@ annotation class ApplicationScope
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
+/** The dispatcher for CPU-heavy work, such as preparing photos for text recognition. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class DefaultDispatcher
+
 @Module
 @InstallIn(SingletonComponent::class)
 object CoroutinesModule {
@@ -33,4 +38,8 @@ object CoroutinesModule {
     @Provides
     @IoDispatcher
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @DefaultDispatcher
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 }
