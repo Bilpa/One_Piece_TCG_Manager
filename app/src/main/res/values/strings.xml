@@ -216,6 +216,8 @@
     <string name="scanner_quantity_increase">One copy more</string>
     <string name="scanner_add">Add to collection</string>
     <string name="scanner_retake">Retake</string>
+    <string name="scanner_search_manually">Search manually</string>
+    <string name="scanner_search_guidance">Pick the card you scanned.</string>
     <!-- Read out for a candidate in the carousel that is not selected. -->
     <string name="scanner_select_candidate">Select</string>
     <!-- After adding a scanned card, e.g. "Added 2 × Roronoa Zoro". -->

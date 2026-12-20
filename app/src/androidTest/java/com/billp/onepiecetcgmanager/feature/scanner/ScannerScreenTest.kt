@@ -2,6 +2,9 @@ package com.billp.onepiecetcgmanager.feature.scanner
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -341,6 +344,31 @@ class ScannerScreenTest {
         show(uiState = identifiedZoro(), message = ScannerMessage.AddFailed)
 
         composeRule.onNodeWithText(string(R.string.scanner_add_failed)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theSearchCanBeOpenedFromEveryOutcome() {
+        var opened = 0
+        val actions = ScannerActions(onSearchManually = { opened++ })
+        val outcomes = listOf(
+            identifiedZoro(),
+            ScannerUiState.Identified(CardIdentification(emptyList(), null, null, MatchMethod.NONE)),
+            ScannerUiState.NoText,
+            ScannerUiState.Failed,
+        )
+        var outcome by mutableStateOf(outcomes.first())
+        composeRule.setContent {
+            OnePieceTCGManagerTheme {
+                ScannerScreen(uiState = outcome, cameraStatus = CameraStatus.READY, torch = TorchState(), actions = actions)
+            }
+        }
+
+        outcomes.forEach {
+            outcome = it
+            composeRule.onNodeWithText(string(R.string.scanner_search_manually)).performClick()
+        }
+
+        assertEquals(outcomes.size, opened)
     }
 
     private fun plural(@PluralsRes id: Int, quantity: Int): String =

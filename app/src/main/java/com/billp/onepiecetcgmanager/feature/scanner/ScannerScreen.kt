@@ -31,6 +31,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -68,6 +69,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
 import com.billp.onepiecetcgmanager.core.designsystem.component.MessageWithAction
@@ -96,6 +98,8 @@ fun ScannerScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val manualSearch by viewModel.manualSearch.collectAsStateWithLifecycle()
+    val searchResults = viewModel.searchResults.collectAsLazyPagingItems()
     val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val permission = rememberCameraPermission()
     val camera = remember(context) { ScannerCamera(context.applicationContext) }
@@ -125,6 +129,17 @@ fun ScannerScreen(
     val hasTorch by camera.hasTorch.collectAsStateWithLifecycle()
     val isTorchOn by camera.isTorchOn.collectAsStateWithLifecycle()
 
+    manualSearch?.let { search ->
+        ManualCardSearch(
+            state = search,
+            results = searchResults,
+            onTextChange = viewModel::onManualSearchTextChange,
+            onCardPicked = viewModel::onManualCardPicked,
+            onClose = viewModel::onManualSearchClosed,
+            modifier = modifier,
+        )
+        return
+    }
     ScannerScreen(
         uiState = uiState,
         message = message,
@@ -148,6 +163,7 @@ fun ScannerScreen(
             onQuantityChange = viewModel::onQuantityChange,
             onAddToCollection = viewModel::onAddToCollection,
             onMessageShown = viewModel::onMessageShown,
+            onSearchManually = viewModel::onSearchManually,
         ),
         modifier = modifier,
         viewfinder = { viewfinderModifier ->
@@ -360,14 +376,12 @@ private fun ScannerControls(uiState: ScannerUiState, torch: TorchState, actions:
                 CaptureRow(isReady = uiState == ScannerUiState.Ready, torch = torch, actions = actions)
             }
             ScannerUiState.NoText -> ScanOutcome(
-                lines = listOf(stringResource(R.string.scanner_no_text)),
-                actionLabel = stringResource(R.string.scanner_try_again),
-                onAction = actions.onScanAgain,
+                message = stringResource(R.string.scanner_no_text),
+                actions = actions,
             )
             ScannerUiState.Failed -> ScanOutcome(
-                lines = listOf(stringResource(R.string.scanner_failed)),
-                actionLabel = stringResource(R.string.scanner_try_again),
-                onAction = actions.onScanAgain,
+                message = stringResource(R.string.scanner_failed),
+                actions = actions,
             )
             is ScannerUiState.Identified -> if (uiState.identification.candidates.isEmpty()) {
                 NoMatchPanel(uiState, actions)
@@ -412,12 +426,16 @@ private fun CaptureRow(isReady: Boolean, torch: TorchState, actions: ScannerActi
     }
 }
 
+/** A scan that found nothing to suggest: try again, or look the card up instead. */
 @Composable
-private fun ScanOutcome(lines: List<String>, actionLabel: String, onAction: () -> Unit) {
-    lines.forEach { line ->
-        Text(text = line, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+private fun ScanOutcome(message: String, actions: ScannerActions) {
+    Text(text = message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = actions.onScanAgain) { Text(stringResource(R.string.scanner_try_again)) }
+        OutlinedButton(onClick = actions.onSearchManually) {
+            Text(stringResource(R.string.scanner_search_manually))
+        }
     }
-    Button(onClick = onAction) { Text(actionLabel) }
 }
 
 private enum class PermissionState { GRANTED, NOT_REQUESTED, DENIED, PERMANENTLY_DENIED }

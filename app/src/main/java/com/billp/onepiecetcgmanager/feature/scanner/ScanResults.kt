@@ -47,8 +47,6 @@ import com.billp.onepiecetcgmanager.core.ui.LanguageBadge
 import com.billp.onepiecetcgmanager.core.ui.label
 import com.billp.onepiecetcgmanager.data.scanner.CARD_HEIGHT_TO_WIDTH
 import com.billp.onepiecetcgmanager.domain.model.Card
-import com.billp.onepiecetcgmanager.domain.model.CardIdentification
-import com.billp.onepiecetcgmanager.domain.model.MatchMethod
 import com.billp.onepiecetcgmanager.domain.model.isVariant
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
@@ -134,7 +132,7 @@ internal fun ScanResultPanel(state: ScannerUiState.Identified, actions: ScannerA
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = state.identification.readText()?.let { stringResource(R.string.scanner_read, it) }.orEmpty(),
+                text = state.identification.readText?.let { stringResource(R.string.scanner_read, it) }.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -190,8 +188,13 @@ internal fun ScanResultPanel(state: ScannerUiState.Identified, actions: ScannerA
                 Text(stringResource(R.string.scanner_add), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        OutlinedButton(onClick = actions.onScanAgain, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.scanner_retake))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = actions.onScanAgain, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.scanner_retake), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(onClick = actions.onSearchManually, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.scanner_search_manually), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -203,7 +206,7 @@ internal fun NoMatchPanel(state: ScannerUiState.Identified, actions: ScannerActi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        state.identification.readText()?.let { read ->
+        state.identification.readText?.let { read ->
             Text(
                 text = stringResource(R.string.scanner_read, read),
                 style = MaterialTheme.typography.bodyMedium,
@@ -215,7 +218,12 @@ internal fun NoMatchPanel(state: ScannerUiState.Identified, actions: ScannerActi
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = actions.onScanAgain) { Text(stringResource(R.string.scanner_retake)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = actions.onScanAgain) { Text(stringResource(R.string.scanner_retake)) }
+            OutlinedButton(onClick = actions.onSearchManually) {
+                Text(stringResource(R.string.scanner_search_manually))
+            }
+        }
     }
 }
 
@@ -247,11 +255,4 @@ private fun QuantityStepper(quantity: Int, onQuantityChange: (Int) -> Unit) {
             }
         }
     }
-}
-
-/** The card number or name the candidates were found by. */
-private fun CardIdentification.readText(): String? = when (matchMethod) {
-    MatchMethod.CARD_NUMBER -> extractedCardNumber
-    MatchMethod.NAME -> extractedName
-    MatchMethod.NONE -> null
 }

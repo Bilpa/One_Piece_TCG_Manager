@@ -1,6 +1,7 @@
 package com.billp.onepiecetcgmanager.feature.scanner
 
 import android.graphics.Bitmap
+import androidx.paging.testing.asSnapshot
 import com.billp.onepiecetcgmanager.data.scanner.CapturedPhoto
 import com.billp.onepiecetcgmanager.data.scanner.CardTextRecognizer
 import com.billp.onepiecetcgmanager.domain.fake.FakeCardCatalogRepository
@@ -16,7 +17,10 @@ import com.billp.onepiecetcgmanager.domain.model.RecognizedText
 import com.billp.onepiecetcgmanager.domain.repository.CardCatalogRepository
 import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
 import com.billp.onepiecetcgmanager.domain.usecase.IdentifyCard
+import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardSets
+import com.billp.onepiecetcgmanager.domain.usecase.SearchCards
 import com.billp.onepiecetcgmanager.testing.MainDispatcherRule
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +28,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,7 +38,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScannerViewModelTest {
@@ -42,7 +47,8 @@ class ScannerViewModelTest {
 
     private val zoro = testCard(id = "en:OP01-025", name = "Roronoa Zoro")
     private val zoroAltArt = testCard(id = "en:OP01-025_p1", name = "Roronoa Zoro")
-    private val catalog = FakeCardCatalogRepository(cards = listOf(zoro, zoroAltArt))
+    private val law = testCard(id = "en:OP01-002", name = "Trafalgar Law")
+    private val catalog = FakeCardCatalogRepository(cards = listOf(zoro, zoroAltArt, law))
     private val collection = FakeCollectionRepository(catalog)
     private val recognizer = FakeCardTextRecognizer()
 
@@ -60,7 +66,12 @@ class ScannerViewModelTest {
         identifyCard = IdentifyCard(catalog),
         addCardToCollection = addCardToCollection(addCatalog),
         collectionRepository = collection,
-    ).also { viewModel -> observer.launch { viewModel.uiState.collect {} } }
+        searchCards = SearchCards(catalog),
+        observeCardSets = ObserveCardSets(catalog),
+    ).also { viewModel ->
+        observer.launch { viewModel.uiState.collect {} }
+        observer.launch { viewModel.manualSearch.collect {} }
+    }
 
     private fun addCardToCollection(addCatalog: CardCatalogRepository = catalog) =
         AddCardToCollection(addCatalog, collection, FakeTransactionRunner(), MutableClock(), SequentialIdGenerator())
@@ -283,6 +294,91 @@ class ScannerViewModelTest {
 
         assertTrue(collection.observeEntries().first().isEmpty())
         assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun theManualSearchStartsWithTheReadNumber() = runTest {
+        viewModel.scanZoro()
+
+        viewModel.onSearchManually()
+
+        assertEquals("OP01-025", viewModel.manualSearch.value?.text)
+    }
+
+    @Test
+    fun theManualSearchStartsEmptyWhenNothingWasRead() = runTest {
+        recognizer.result = { RecognizedText(emptyList()) }
+        scan()
+
+        viewModel.onSearchManually()
+
+        assertEquals("", viewModel.manualSearch.value?.text)
+        assertEquals(listOf(law, zoro, zoroAltArt), viewModel.searchResults.asSnapshot())
+    }
+
+    @Test
+    fun theManualSearchFollowsTheTextOnceTypingPauses() = runTest {
+        viewModel.onSearchManually()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.searchResults.collect {} }
+        runCurrent()
+
+        viewModel.onManualSearchTextChange(" law ")
+        assertEquals(" law ", viewModel.manualSearch.value?.text)
+        advanceTimeBy(299)
+        runCurrent()
+        assertEquals("", catalog.lastQuery?.text)
+
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals("law", catalog.lastQuery?.text)
+    }
+
+    @Test
+    fun aPickedCardBecomesTheSelectedCandidateWithoutBeingAdded() = runTest {
+        viewModel.scanZoro()
+        viewModel.onSearchManually()
+
+        viewModel.onManualCardPicked(law)
+
+        assertNull(viewModel.manualSearch.value)
+        assertEquals(listOf(law, zoro, zoroAltArt), viewModel.identified.identification.candidates)
+        assertEquals(law, viewModel.identified.selectedCard)
+        assertEquals("OP01-025", viewModel.identified.identification.extractedCardNumber)
+        assertTrue(collection.observeEntries().first().isEmpty())
+    }
+
+    @Test
+    fun pickingACandidateMovesItFirst() = runTest {
+        viewModel.scanZoro()
+        viewModel.onSearchManually()
+
+        viewModel.onManualCardPicked(zoroAltArt)
+
+        assertEquals(listOf(zoroAltArt, zoro), viewModel.identified.identification.candidates)
+    }
+
+    @Test
+    fun aCardPickedAfterAFailedScanIsTheOnlyCandidate() = runTest {
+        recognizer.result = { throw IOException("Model unavailable") }
+        scan()
+        viewModel.onSearchManually()
+
+        viewModel.onManualCardPicked(law)
+
+        assertEquals(listOf(law), viewModel.identified.identification.candidates)
+        assertEquals(MatchMethod.NONE, viewModel.identified.identification.matchMethod)
+    }
+
+    @Test
+    fun closingTheManualSearchKeepsTheResult() = runTest {
+        viewModel.scanZoro()
+        viewModel.onSearchManually()
+
+        viewModel.onManualSearchClosed()
+        viewModel.onManualSearchTextChange("law")
+
+        assertNull(viewModel.manualSearch.value)
+        assertEquals(zoro, viewModel.identified.selectedCard)
     }
 
     private object TestPhoto : CapturedPhoto {

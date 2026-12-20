@@ -2,6 +2,8 @@ package com.billp.onepiecetcgmanager.feature.scanner
 
 import com.billp.onepiecetcgmanager.domain.model.Card
 import com.billp.onepiecetcgmanager.domain.model.CardIdentification
+import com.billp.onepiecetcgmanager.domain.model.CardSet
+import com.billp.onepiecetcgmanager.domain.model.MatchMethod
 
 /** The most copies added from one scan. */
 const val MAX_SCAN_QUANTITY = 99
@@ -40,6 +42,27 @@ sealed interface ScannerUiState {
     /** The photo could not be taken or read. */
     data object Failed : ScannerUiState
 }
+
+/** The card number or name the candidates were found by. */
+internal val CardIdentification.readText: String?
+    get() = when (matchMethod) {
+        MatchMethod.CARD_NUMBER -> extractedCardNumber
+        MatchMethod.NAME -> extractedName
+        MatchMethod.NONE -> null
+    }
+
+/**
+ * The manual search, open while the user looks for the scanned card in the catalog.
+ *
+ * @property text The search text, starting with what was read.
+ * @property sets Every set, to label the results.
+ * @property ownedQuantities Copies owned per card ID.
+ */
+data class ManualSearchUiState(
+    val text: String,
+    val sets: List<CardSet> = emptyList(),
+    val ownedQuantities: Map<String, Int> = emptyMap(),
+)
 
 /** A one-off message for the scanner to show, such as in a snackbar. */
 sealed interface ScannerMessage {
@@ -86,4 +109,5 @@ data class ScannerActions(
     val onQuantityChange: (quantity: Int) -> Unit = {},
     val onAddToCollection: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
+    val onSearchManually: () -> Unit = {},
 )
