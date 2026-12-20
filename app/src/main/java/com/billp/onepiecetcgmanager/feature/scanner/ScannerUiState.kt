@@ -82,4 +82,8 @@ data class ScannerActions(
     val onTakePhoto: () -> Unit = {},
     val onToggleTorch: () -> Unit = {},
     val onScanAgain: () -> Unit = {},
+    val onCandidateSelected: (index: Int) -> Unit = {},
+    val onQuantityChange: (quantity: Int) -> Unit = {},
+    val onAddToCollection: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
 )

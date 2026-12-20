@@ -196,14 +196,29 @@
     <string name="scanner_no_text">No text found. Hold the card flat inside the frame, in good light, and try again.</string>
     <string name="scanner_failed">The card could not be read. Try again.</string>
     <string name="scanner_try_again">Try again</string>
-    <string name="scanner_scan_again">Scan again</string>
     <!-- What the scanner read, e.g. "Read: OP01-025". -->
     <string name="scanner_read">Read: %1$s</string>
-    <plurals name="scanner_candidates">
-        <item quantity="one">%1$d possible card</item>
-        <item quantity="other">%1$d possible cards</item>
-    </plurals>
-    <!-- The best candidate, e.g. "Best match: Roronoa Zoro (OP01-025)". -->
-    <string name="scanner_best_match">Best match: %1$s (%2$s)</string>
     <string name="scanner_no_match">No matching card found.</string>
+    <!-- The selected candidate's position, e.g. "2 of 8". -->
+    <string name="scanner_candidate_position">%1$d of %2$d</string>
+    <string name="scanner_alternate_art">Alternate art</string>
+    <string name="scanner_not_owned">Not in your collection</string>
+    <plurals name="scanner_owned">
+        <item quantity="one">You own %1$d copy</item>
+        <item quantity="other">You own %1$d copies</item>
+    </plurals>
+    <!-- The copies to add, between the − and + buttons. -->
+    <plurals name="scanner_quantity">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
+    </plurals>
+    <string name="scanner_quantity_decrease">One copy fewer</string>
+    <string name="scanner_quantity_increase">One copy more</string>
+    <string name="scanner_add">Add to collection</string>
+    <string name="scanner_retake">Retake</string>
+    <!-- Read out for a candidate in the carousel that is not selected. -->
+    <string name="scanner_select_candidate">Select</string>
+    <!-- After adding a scanned card, e.g. "Added 2 × Roronoa Zoro". -->
+    <string name="scanner_added">Added %1$d × %2$s</string>
+    <string name="scanner_add_failed">The card could not be added. Try again.</string>
 </resources>

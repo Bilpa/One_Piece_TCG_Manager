@@ -25,3 +25,7 @@ data class Card(
     val imageUrl: String?,
     val isArchived: Boolean = false,
 )
+
+/** An alternate art or other variant printing, whose ID has a suffix such as `_p1`. */
+val Card.isVariant: Boolean
+    get() = id.substringAfter(':').contains('_')

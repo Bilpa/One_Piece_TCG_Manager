@@ -7,6 +7,7 @@ import com.billp.onepiecetcgmanager.domain.model.CardNumberParser
 import com.billp.onepiecetcgmanager.domain.model.CardQuery
 import com.billp.onepiecetcgmanager.domain.model.MatchMethod
 import com.billp.onepiecetcgmanager.domain.model.RecognizedText
+import com.billp.onepiecetcgmanager.domain.model.isVariant
 import com.billp.onepiecetcgmanager.domain.repository.CardCatalogRepository
 import kotlinx.coroutines.flow.first
 import java.text.Normalizer
@@ -84,10 +85,6 @@ class IdentifyCard @Inject constructor(
 
         return CardIdentification(emptyList(), extractedCardNumber = null, extractedName = null, MatchMethod.NONE)
     }
-
-    /** An alternate art or other variant printing, whose ID has a suffix such as `_p1`. */
-    private val Card.isVariant: Boolean
-        get() = id.substringAfter(':').contains('_')
 
     /** How closely the card's name matches the closest read line, from 0 (nothing alike) to 1. */
     private fun nameSimilarity(card: Card, readNames: List<String>): Double {

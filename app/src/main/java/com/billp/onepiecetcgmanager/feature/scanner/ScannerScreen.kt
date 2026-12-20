@@ -31,13 +31,17 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,7 +58,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,8 +73,6 @@ import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
 import com.billp.onepiecetcgmanager.core.designsystem.component.MessageWithAction
 import com.billp.onepiecetcgmanager.data.scanner.SCANNER_PHOTO_ASPECT_RATIO
 import com.billp.onepiecetcgmanager.data.scanner.cardFrameSize
-import com.billp.onepiecetcgmanager.domain.model.CardIdentification
-import com.billp.onepiecetcgmanager.domain.model.MatchMethod
 import kotlinx.coroutines.CancellationException
 
 /** The test tag of the camera preview area. */
@@ -83,7 +84,10 @@ private const val CARD_CORNER_FRACTION = 0.05f
 /** How much the area outside the card frame is darkened. */
 private const val FRAME_SCRIM_ALPHA = 0.5f
 
-/** Photographs a card and shows what was read. The camera runs only while this screen is visible. */
+/**
+ * Photographs a card, suggests matching catalog cards and adds the one the user confirms. The camera
+ * runs only while this screen is visible.
+ */
 @Composable
 fun ScannerScreen(
     modifier: Modifier = Modifier,
@@ -91,6 +95,7 @@ fun ScannerScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
     val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val permission = rememberCameraPermission()
     val camera = remember(context) { ScannerCamera(context.applicationContext) }
@@ -122,6 +127,7 @@ fun ScannerScreen(
 
     ScannerScreen(
         uiState = uiState,
+        message = message,
         cameraStatus = cameraStatus,
         torch = TorchState(isAvailable = hasTorch, isOn = isTorchOn),
         actions = ScannerActions(
@@ -138,6 +144,10 @@ fun ScannerScreen(
             },
             onToggleTorch = { camera.setTorch(!isTorchOn) },
             onScanAgain = viewModel::onScanAgain,
+            onCandidateSelected = viewModel::onCandidateSelected,
+            onQuantityChange = viewModel::onQuantityChange,
+            onAddToCollection = viewModel::onAddToCollection,
+            onMessageShown = viewModel::onMessageShown,
         ),
         modifier = modifier,
         viewfinder = { viewfinderModifier ->
@@ -147,8 +157,8 @@ fun ScannerScreen(
 }
 
 /**
- * The scanner for a given state. [viewfinder] draws the camera preview in the modifier it is given;
- * tests leave it empty.
+ * The scanner for a given state. [message] is shown in a snackbar, then reported as shown.
+ * [viewfinder] draws the camera preview in the modifier it is given; tests leave it empty.
  */
 @Composable
 fun ScannerScreen(
@@ -157,7 +167,38 @@ fun ScannerScreen(
     torch: TorchState,
     actions: ScannerActions,
     modifier: Modifier = Modifier,
+    message: ScannerMessage? = null,
     viewfinder: @Composable (Modifier) -> Unit = {},
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val messageText = message?.text()
+    val currentActions by rememberUpdatedState(actions)
+    LaunchedEffect(message) {
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            currentActions.onMessageShown()
+        }
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        ScannerContent(uiState, cameraStatus, torch, actions, viewfinder)
+        SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun ScannerMessage.text(): String = when (this) {
+    is ScannerMessage.Added -> stringResource(R.string.scanner_added, quantity, cardName)
+    ScannerMessage.AddFailed -> stringResource(R.string.scanner_add_failed)
+}
+
+@Composable
+private fun ScannerContent(
+    uiState: ScannerUiState,
+    cameraStatus: CameraStatus,
+    torch: TorchState,
+    actions: ScannerActions,
+    viewfinder: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     when (cameraStatus) {
         CameraStatus.NO_CAMERA -> MessageWithAction(
@@ -236,6 +277,7 @@ private fun CameraContent(
     // The preview shows the whole photo, so the frame drawn on it is the region that is read.
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val aspectRatio = if (isLandscape) 1f / SCANNER_PHOTO_ASPECT_RATIO else SCANNER_PHOTO_ASPECT_RATIO
+    val candidates = (uiState as? ScannerUiState.Identified)?.identification?.candidates.orEmpty()
     Column(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -244,26 +286,44 @@ private fun CameraContent(
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .aspectRatio(aspectRatio)
-                    .testTag(SCANNER_VIEWFINDER_TAG),
-                contentAlignment = Alignment.Center,
-            ) {
-                viewfinder(Modifier.fillMaxSize())
-                CardFrame(Modifier.fillMaxSize())
-                if (uiState == ScannerUiState.Processing) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        CircularProgressIndicator(color = Color.White)
-                        Text(text = stringResource(R.string.scanner_processing), color = Color.White)
-                    }
+            if (uiState is ScannerUiState.Identified && candidates.isNotEmpty()) {
+                // A new scan starts a new carousel on its best match.
+                key(uiState.identification) {
+                    CandidateCarousel(
+                        candidates = candidates,
+                        selectedIndex = uiState.selectedIndex,
+                        onSelected = actions.onCandidateSelected,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
+            } else {
+                Viewfinder(uiState, viewfinder, aspectRatio)
             }
         }
         ScannerControls(uiState, torch, actions)
+    }
+}
+
+/** The camera preview with the card frame, and progress while a photo is read. */
+@Composable
+private fun Viewfinder(uiState: ScannerUiState, viewfinder: @Composable (Modifier) -> Unit, aspectRatio: Float) {
+    Box(
+        modifier = Modifier
+            .aspectRatio(aspectRatio)
+            .testTag(SCANNER_VIEWFINDER_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        viewfinder(Modifier.fillMaxSize())
+        CardFrame(Modifier.fillMaxSize())
+        if (uiState == ScannerUiState.Processing) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                CircularProgressIndicator(color = Color.White)
+                Text(text = stringResource(R.string.scanner_processing), color = Color.White)
+            }
+        }
     }
 }
 
@@ -309,11 +369,11 @@ private fun ScannerControls(uiState: ScannerUiState, torch: TorchState, actions:
                 actionLabel = stringResource(R.string.scanner_try_again),
                 onAction = actions.onScanAgain,
             )
-            is ScannerUiState.Identified -> ScanOutcome(
-                lines = uiState.identification.summary(),
-                actionLabel = stringResource(R.string.scanner_scan_again),
-                onAction = actions.onScanAgain,
-            )
+            is ScannerUiState.Identified -> if (uiState.identification.candidates.isEmpty()) {
+                NoMatchPanel(uiState, actions)
+            } else {
+                ScanResultPanel(uiState, actions)
+            }
         }
     }
 }
@@ -358,24 +418,6 @@ private fun ScanOutcome(lines: List<String>, actionLabel: String, onAction: () -
         Text(text = line, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
     }
     Button(onClick = onAction) { Text(actionLabel) }
-}
-
-/** What was read and the best candidate. */
-@Composable
-private fun CardIdentification.summary(): List<String> = buildList {
-    val read = when (matchMethod) {
-        MatchMethod.CARD_NUMBER -> extractedCardNumber
-        MatchMethod.NAME -> extractedName
-        MatchMethod.NONE -> null
-    }
-    if (read != null) add(stringResource(R.string.scanner_read, read))
-    val best = candidates.firstOrNull()
-    if (best == null) {
-        add(stringResource(R.string.scanner_no_match))
-    } else {
-        add(pluralStringResource(R.plurals.scanner_candidates, candidates.size, candidates.size))
-        add(stringResource(R.string.scanner_best_match, best.name, best.cardNumber))
-    }
 }
 
 private enum class PermissionState { GRANTED, NOT_REQUESTED, DENIED, PERMANENTLY_DENIED }
