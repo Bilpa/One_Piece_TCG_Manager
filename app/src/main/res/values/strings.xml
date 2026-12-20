@@ -3,6 +3,7 @@
 
     <!-- Top-level navigation -->
     <string name="nav_collection">Collection</string>
+    <string name="nav_scan">Scan</string>
     <string name="nav_catalog">Catalog</string>
     <string name="nav_settings">Settings</string>
 

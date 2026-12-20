@@ -3,17 +3,22 @@ package com.billp.onepiecetcgmanager.domain.model
 /** Text read from a photo of a card, one entry per recognized line, roughly top to bottom. */
 data class RecognizedText(val lines: List<String>) {
 
-    /** True when any line contains Japanese kana or kanji. */
+    /**
+     * True when the text contains enough kana to come from a Japanese card. Kanji do not count, since
+     * English cards print one in their attribute icon, and neither do a few stray kana, which text
+     * recognition can see in symbols and artwork.
+     */
     val hasJapaneseScript: Boolean
-        get() = lines.any { line -> line.any(::isJapaneseCharacter) }
+        get() = lines.sumOf { line -> line.count(::isKana) } >= MIN_KANA
 
-    private fun isJapaneseCharacter(char: Char): Boolean = when (Character.UnicodeBlock.of(char)) {
-        Character.UnicodeBlock.HIRAGANA,
-        Character.UnicodeBlock.KATAKANA,
-        Character.UnicodeBlock.KATAKANA_PHONETIC_EXTENSIONS,
-        Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS,
-        -> true
+    /** Excludes the long vowel mark and the middle dot, which dashes and dots are misread as. */
+    private fun isKana(char: Char): Boolean = when (Character.UnicodeScript.of(char.code)) {
+        Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> true
         else -> false
+    }
+
+    private companion object {
+        const val MIN_KANA = 3
     }
 }
 

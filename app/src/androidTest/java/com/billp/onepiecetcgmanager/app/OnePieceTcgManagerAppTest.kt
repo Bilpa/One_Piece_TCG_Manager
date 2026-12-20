@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.core.ui.CARD_LIST_ITEM_TAG
 import com.billp.onepiecetcgmanager.core.ui.CARD_TILE_TAG
+import com.billp.onepiecetcgmanager.feature.scanner.SCANNER_VIEWFINDER_TAG
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +41,10 @@ class OnePieceTcgManagerAppTest {
 
     @Test
     fun tabsShowTheirScreens() {
+        composeRule.onNodeWithText(string(R.string.nav_scan)).performClick()
+        composeRule.onNodeWithText(string(R.string.nav_scan)).assertIsSelected()
+        assertScannerShown()
+
         composeRule.onNodeWithText(string(R.string.nav_catalog)).performClick()
         composeRule.onNodeWithText(string(R.string.nav_catalog)).assertIsSelected()
         composeRule.onNodeWithText(string(R.string.catalog_search_hint)).assertIsDisplayed()
@@ -127,6 +132,16 @@ class OnePieceTcgManagerAppTest {
     private fun assertCollectionScreenShown() {
         composeRule.onNode(
             hasText(string(R.string.collection_empty)) or hasText(string(R.string.collection_search_hint)),
+        ).assertIsDisplayed()
+    }
+
+    /** The scanner asks for camera access, runs, or explains why not, depending on the device. */
+    private fun assertScannerShown() {
+        composeRule.onNode(
+            hasText(string(R.string.scanner_permission_title)) or
+                hasTestTag(SCANNER_VIEWFINDER_TAG) or
+                hasText(string(R.string.scanner_no_camera)) or
+                hasText(string(R.string.scanner_camera_unavailable)),
         ).assertIsDisplayed()
     }
 
