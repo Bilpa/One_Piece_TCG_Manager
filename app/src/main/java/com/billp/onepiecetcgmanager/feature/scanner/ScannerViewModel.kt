@@ -4,28 +4,58 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billp.onepiecetcgmanager.data.scanner.CapturedPhoto
 import com.billp.onepiecetcgmanager.data.scanner.CardTextRecognizer
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
+import com.billp.onepiecetcgmanager.domain.model.Quantity
+import com.billp.onepiecetcgmanager.domain.repository.CollectionRepository
+import com.billp.onepiecetcgmanager.domain.usecase.AddCardResult
+import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
 import com.billp.onepiecetcgmanager.domain.usecase.IdentifyCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Keeps upstream flows alive across configuration changes. */
+private const val STOP_TIMEOUT_MILLIS = 5_000L
+
 /**
- * Reads a captured photo and matches its text against the catalog. It never changes the collection:
- * the result only suggests cards for the user to confirm.
+ * Reads a captured photo, matches its text against the catalog and adds the candidate the user
+ * confirms. Nothing is added without that confirmation.
  */
 @HiltViewModel
 class ScannerViewModel @Inject constructor(
     private val textRecognizer: CardTextRecognizer,
     private val identifyCard: IdentifyCard,
+    private val addCardToCollection: AddCardToCollection,
+    collectionRepository: CollectionRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<ScannerUiState>(ScannerUiState.Ready)
-    val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
+    private val scan = MutableStateFlow<ScannerUiState>(ScannerUiState.Ready)
+
+    val uiState: StateFlow<ScannerUiState> = combine(
+        scan,
+        collectionRepository.observeOwnedQuantities(),
+    ) { scan, owned ->
+        if (scan is ScannerUiState.Identified) {
+            val candidateIds = scan.identification.candidates.mapTo(HashSet()) { it.id }
+            scan.copy(ownedQuantities = owned.filterKeys { it in candidateIds })
+        } else {
+            scan
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ScannerUiState.Ready)
+
+    private val _message = MutableStateFlow<ScannerMessage?>(null)
+
+    /** The message to show, until [onMessageShown]. */
+    val message: StateFlow<ScannerMessage?> = _message.asStateFlow()
 
     private var scanJob: Job? = null
 
@@ -34,16 +64,16 @@ class ScannerViewModel @Inject constructor(
      * scanner is ready; this ignores repeated presses.
      */
     fun onCaptureStarted(): Boolean {
-        if (_uiState.value != ScannerUiState.Ready) return false
-        _uiState.value = ScannerUiState.Processing
+        if (scan.value != ScannerUiState.Ready) return false
+        scan.value = ScannerUiState.Processing
         return true
     }
 
     /** Reads [photo], taken after [onCaptureStarted]. A photo arriving after the scan was reset is ignored. */
     fun onPhotoCaptured(photo: CapturedPhoto) {
-        if (_uiState.value != ScannerUiState.Processing || scanJob?.isActive == true) return
+        if (scan.value != ScannerUiState.Processing || scanJob?.isActive == true) return
         scanJob = viewModelScope.launch {
-            _uiState.value = try {
+            scan.value = try {
                 val text = textRecognizer.recognize(photo)
                 if (text.lines.isEmpty()) ScannerUiState.NoText else ScannerUiState.Identified(identifyCard(text))
             } catch (e: CancellationException) {
@@ -56,15 +86,63 @@ class ScannerViewModel @Inject constructor(
 
     /** The camera could not take the photo. */
     fun onCaptureFailed() {
-        if (_uiState.value == ScannerUiState.Processing && scanJob?.isActive != true) {
-            _uiState.value = ScannerUiState.Failed
+        if (scan.value == ScannerUiState.Processing && scanJob?.isActive != true) {
+            scan.value = ScannerUiState.Failed
         }
+    }
+
+    /** Selects the candidate at [index] to add. */
+    fun onCandidateSelected(index: Int) {
+        updateIdentified { state ->
+            if (index in state.identification.candidates.indices) state.copy(selectedIndex = index) else state
+        }
+    }
+
+    /** Sets the copies to add, kept between 1 and [MAX_SCAN_QUANTITY]. */
+    fun onQuantityChange(quantity: Int) {
+        updateIdentified { it.copy(quantity = quantity.coerceIn(1, MAX_SCAN_QUANTITY)) }
+    }
+
+    /**
+     * Adds the selected candidate in unassessed condition, joining an existing entry for it. Then the
+     * camera is ready for the next card; on failure the result stays on screen.
+     */
+    fun onAddToCollection() {
+        val state = scan.value as? ScannerUiState.Identified ?: return
+        val card = state.selectedCard ?: return
+        if (state.isAdding) return
+        scan.value = state.copy(isAdding = true)
+        viewModelScope.launch {
+            val added = try {
+                addCardToCollection(card.id, Quantity(state.quantity), CardCondition.UNKNOWN) !is AddCardResult.CardNotFound
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            if (added) {
+                _message.value = ScannerMessage.Added(card.name, state.quantity)
+                // Unless the user already moved on, for example by retaking the photo.
+                scan.update { current -> if (current is ScannerUiState.Identified) ScannerUiState.Ready else current }
+            } else {
+                _message.value = ScannerMessage.AddFailed
+                updateIdentified { it.copy(isAdding = false) }
+            }
+        }
+    }
+
+    fun onMessageShown() {
+        _message.value = null
     }
 
     /** Discards the current result, or a scan in progress, and readies the camera for the next card. */
     fun onScanAgain() {
         scanJob?.cancel()
         scanJob = null
-        _uiState.value = ScannerUiState.Ready
+        scan.value = ScannerUiState.Ready
+    }
+
+    private fun updateIdentified(change: (ScannerUiState.Identified) -> ScannerUiState.Identified) {
+        scan.update { current -> if (current is ScannerUiState.Identified) change(current) else current }
     }
 }
