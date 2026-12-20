@@ -14,17 +14,37 @@ iterations may add Firebase authentication and synchronization across
 devices, followed by marketplace price comparison and collection
 valuation.
 
-## Planned Features
+## Features
 
-- Browse a local One Piece TCG card catalog of English and Japanese
-  printings.
-- Scan cards using the device camera.
-- Identify cards using OCR and catalog matching.
-- Confirm or correct scan results.
-- Add cards to a personal collection.
-- Track quantity, condition and favorites.
-- Search, filter and sort the collection.
-- View collection statistics.
+- Browse a local catalog of English and Japanese One Piece TCG
+  printings, including alternate arts, with search, filters, sorting
+  and a grid or list view.
+- Scan a card with the camera. On-device text recognition reads the
+  card number or name and suggests matching printings. You can choose
+  between them, search the catalog yourself, or retake the photo.
+  Nothing is added until you confirm.
+- Add cards to a personal collection and track quantities.
+- Search, filter and sort the collection, with a summary of cards and
+  copies.
+- Images of owned cards are saved on the device for offline use.
+- The catalog can be updated with newer card data from within the app.
+- Works offline; no account needed.
+
+<p>
+  <img src="docs/screenshots/catalog.png" width="240" alt="Catalog search results in a grid">
+  <img src="docs/screenshots/card-details.png" width="240" alt="Card details with the owned quantity">
+  <img src="docs/screenshots/collection.png" width="240" alt="Collection with its summary and owned counts">
+</p>
+<p>
+  <img src="docs/screenshots/scanner.png" width="240" alt="Scanner with a card in the frame">
+  <img src="docs/screenshots/scan-result.png" width="240" alt="Scan result carousel with quantity and add">
+  <img src="docs/screenshots/manual-search.png" width="240" alt="Manual search filled in with the read card number">
+</p>
+
+Planned:
+
+- Condition editing and favorites.
+- Collection statistics.
 
 ## Technology
 
@@ -32,10 +52,13 @@ valuation.
 - Android
 - Jetpack Compose
 - Material 3
-- Room
-- CameraX
-- ML Kit Text Recognition
+- Room and Paging
+- Hilt
 - Kotlin Coroutines and Flow
+- CameraX
+- ML Kit Text Recognition (Latin and Japanese, bundled models)
+- Coil
+- WorkManager and DataStore
 
 Future candidates:
 
@@ -57,11 +80,25 @@ The bundled snapshot is not stored in this repository. The build
 downloads it from Punk Records at the commit pinned in
 `catalog-snapshot.properties`, so the first build needs network access.
 
+## Building
+
+Open the project in Android Studio, or build from the command line with
+JDK 25:
+
+```
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
+```
+
+The app requires Android 8.0 (API 26) or later. Scanning needs a
+camera; the rest of the app works without one.
 
 ## Project Status
 
-Proposed / early development. Features and technical decisions may
-change as the card catalog source and scanning approach are validated.
+Early development. Catalog browsing, collection management and card
+scanning work; collection refinement and release preparation are next.
+Features and technical decisions may change.
 
 ## Disclaimer
 
