@@ -21,6 +21,13 @@ private const val MAX_NAME_LENGTH = 40
 /** Name searches tried at most, longest lines first. */
 private const val MAX_NAME_SEARCHES = 6
 
+/**
+ * How closely a read line must match a card's name for a name search to suggest it. The search finds
+ * names containing the line, so this keeps fragments, such as "SAM" of a cropped "SAMPLE" watermark,
+ * from suggesting "You Can Be My Samurai!!".
+ */
+private const val MIN_NAME_SIMILARITY = 0.6
+
 /** Candidates kept from a name search. */
 private const val MAX_NAME_CANDIDATES = 20
 
@@ -30,7 +37,8 @@ private const val MAX_NAME_CANDIDATES = 20
  *
  * A card number is the most reliable evidence, so it is tried first. Every printing of that
  * number is a candidate, as alternate arts and the English and Japanese printings share it.
- * Without a card number, the lines that could be a card name are searched instead.
+ * Without a card number, the lines that could be a card name are searched instead, keeping the
+ * cards whose name the line matches closely.
  */
 class IdentifyCard @Inject constructor(
     private val catalogRepository: CardCatalogRepository,
@@ -59,7 +67,9 @@ class IdentifyCard @Inject constructor(
             .sortedByDescending { it.length }
             .take(MAX_NAME_SEARCHES)
         for (line in nameLines) {
+            val readLine = normalized(line)
             val cards = catalogRepository.observeCards(CardQuery(text = line)).first()
+                .filter { similarity(normalized(it.name), readLine) >= MIN_NAME_SIMILARITY }
             if (cards.isNotEmpty()) {
                 val ranked = cards.sortedWith(
                     compareByDescending<Card> { nameSimilarity(it, readNames) }
