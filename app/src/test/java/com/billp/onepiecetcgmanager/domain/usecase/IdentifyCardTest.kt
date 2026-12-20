@@ -46,6 +46,22 @@ class IdentifyCardTest {
         assertEquals(listOf(zoroJapanese.id, zoro.id, zoroAltArt.id), result.ids)
     }
 
+    /** The lines ML Kit read from the English and Japanese printings of this card. */
+    @Test
+    fun realReadingsRankThePrintingOfTheirLanguageFirst() = runTest {
+        val english = identify(
+            "3", "SAMPLE", "played", "5000", "CHARACTER", "Roronoa Zoro", "Supernovas/Straw Hat Crew",
+            "OPO1-025 R", "BANDAI MADE IN JAPAN", "OPO1-025gの",
+        )
+        val japanese = identify(
+            "3", "5000", "SAMPLE", "CHARACTER", "OPO1-025 E1 1)", "BANDAI MADE IN JAPAN",
+            "ロロノア·ゾロ", "超新星/麦わらの一味", "OPO1-025の",
+        )
+
+        assertEquals(zoro.id, english.ids.first())
+        assertEquals(zoroJapanese.id, japanese.ids.first())
+    }
+
     @Test
     fun aMisreadCardNumberIsCorrectedBeforeTheLookup() = runTest {
         val result = identify("Monkey.D.Luffy", "OPO5-1l9")

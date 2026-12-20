@@ -15,11 +15,14 @@ import com.billp.onepiecetcgmanager.feature.catalog.catalogScreen
 import com.billp.onepiecetcgmanager.feature.collection.CollectionGraph
 import com.billp.onepiecetcgmanager.feature.collection.CollectionRoute
 import com.billp.onepiecetcgmanager.feature.collection.collectionScreen
+import com.billp.onepiecetcgmanager.feature.scanner.ScanGraph
+import com.billp.onepiecetcgmanager.feature.scanner.ScannerRoute
+import com.billp.onepiecetcgmanager.feature.scanner.scannerScreen
 import com.billp.onepiecetcgmanager.feature.settings.settingsScreen
 
 /**
- * The app's navigation graph. Collection and Catalog each have a nested graph, so screens opened
- * from a tab, such as card details, stay in that tab. Collection is the start destination.
+ * The app's navigation graph. Collection, Scan and Catalog each have a nested graph, so screens
+ * opened from a tab, such as card details, stay in that tab. Collection is the start destination.
  */
 @Composable
 fun AppNavHost(
@@ -38,6 +41,9 @@ fun AppNavHost(
                 onBrowseCatalog = onBrowseCatalog,
             )
             collectionCardDetailsScreen(onBack = navController::navigateUp)
+        }
+        navigation<ScanGraph>(startDestination = ScannerRoute) {
+            scannerScreen()
         }
         navigation<CatalogGraph>(startDestination = CatalogRoute) {
             catalogScreen(onCardClick = { cardId -> navController.navigate(CatalogCardDetailsRoute(cardId)) })

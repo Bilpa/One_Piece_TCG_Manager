@@ -71,4 +71,13 @@ class CardNumberParserTest {
         assertTrue(RecognizedText(listOf("麦わらの一味")).hasJapaneseScript)
         assertFalse(RecognizedText(listOf("Roronoa Zoro", "ＯＰ０１")).hasJapaneseScript)
     }
+
+    @Test
+    fun strayJapaneseCharactersOnEnglishCardsAreNotJapaneseScript() {
+        // The rarity badge misread as kana, and the kanji in the attribute icon of English cards.
+        assertFalse(RecognizedText(listOf("Roronoa Zoro", "OPO1-025gの")).hasJapaneseScript)
+        assertFalse(RecognizedText(listOf("Roronoa Zoro", "斬", "SLASH")).hasJapaneseScript)
+        // Dashes and dots misread as their Japanese forms.
+        assertFalse(RecognizedText(listOf("Monkey・D・Luffy", "OP01ー001")).hasJapaneseScript)
+    }
 }
