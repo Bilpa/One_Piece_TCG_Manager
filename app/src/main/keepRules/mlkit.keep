@@ -1,0 +1,5 @@
+# ML Kit finds its component registrars by the class names listed in the manifest and creates them
+# by reflection, so their no-argument constructors must survive optimization.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    void <init>();
+}
