@@ -111,6 +111,37 @@ class IdentifyCardTest {
     }
 
     @Test
+    fun aFragmentOfALongerNameIsNotAMatch() = runTest {
+        // "SAM" from a cropped "SAMPLE" watermark is part of this name, but far from all of it.
+        val samurai = testCard(id = "en:OP01-055", name = "You Can Be My Samurai!!")
+        val identify = IdentifyCard(FakeCardCatalogRepository(cards = listOf(samurai)))
+
+        val result = identify(RecognizedText(listOf("SAM", "played")))
+
+        assertEquals(MatchMethod.NONE, result.matchMethod)
+        assertTrue(result.candidates.isEmpty())
+    }
+
+    @Test
+    fun aNameReadWithoutItsLastLettersStillMatches() = runTest {
+        val result = identify("Monkey.D.Luf")
+
+        assertEquals(MatchMethod.NAME, result.matchMethod)
+        assertEquals(listOf(luffy.id), result.ids)
+    }
+
+    @Test
+    fun cardsWhoseNameOnlyContainsTheReadLineAreLeftOut() = runTest {
+        val zoroOnly = testCard(id = "en:OP09-999", name = "Zoro")
+        val identify = IdentifyCard(FakeCardCatalogRepository(cards = listOf(zoro, zoroOnly)))
+
+        val result = identify(RecognizedText(listOf("Zoro")))
+
+        // "Zoro" is only a third of "Roronoa Zoro".
+        assertEquals(listOf(zoroOnly.id), result.ids)
+    }
+
+    @Test
     fun archivedCardsAreNotSuggested() = runTest {
         assertTrue(identify("OP01-047").candidates.isEmpty())
         assertTrue(identify("Trafalgar Law").candidates.isEmpty())
