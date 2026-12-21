@@ -1,0 +1,3 @@
+# Guava (brought in by CameraX's camera-compose) refers to j2objc annotations that are only needed
+# at compile time and are not on the runtime classpath.
+-dontwarn com.google.j2objc.annotations.**
