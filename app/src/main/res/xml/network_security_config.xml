@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        The official card site's certificate chains to GlobalSign Root R46, which the system trust
+        store of Android 13 and older lacks, so card images failed to load there. The root is
+        bundled and trusted, alongside the system roots, for that site only.
+    -->
+    <domain-config>
+        <domain includeSubdomains="true">onepiece-cardgame.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/globalsign_root_r46" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
