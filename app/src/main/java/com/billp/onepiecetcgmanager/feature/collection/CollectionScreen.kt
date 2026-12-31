@@ -236,6 +236,7 @@ private fun EntryGrid(
             CardTile(
                 card = card,
                 ownedQuantity = entry.quantity.value,
+                condition = entry.condition,
                 onClick = { onCardClick(card.id) },
             )
         }
@@ -262,6 +263,7 @@ private fun EntryList(
                 card = card,
                 setLabel = card.setId?.let(setLabels::get),
                 ownedQuantity = entry.quantity.value,
+                condition = entry.condition,
                 onClick = { onCardClick(card.id) },
             )
         }

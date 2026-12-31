@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
 import com.billp.onepiecetcgmanager.domain.model.Card
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardColor
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardType
@@ -32,6 +33,7 @@ const val CARD_TILE_TAG = "cardTile"
  * the name and card number.
  *
  * @param ownedQuantity Owned copies; 0 when the card is not in the collection.
+ * @param condition The condition of the copies the tile stands for; null for a catalog card.
  * @param onClick Null when the tile cannot be opened.
  */
 @Composable
@@ -39,6 +41,7 @@ fun CardTile(
     card: Card,
     ownedQuantity: Int,
     modifier: Modifier = Modifier,
+    condition: CardCondition? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Column(
@@ -50,6 +53,7 @@ fun CardTile(
         Box {
             CardImage(card = card, contentDescription = null, modifier = Modifier.fillMaxWidth())
             LanguageBadge(card.language, Modifier.align(Alignment.TopStart).padding(4.dp))
+            condition?.let { ConditionBadge(it, Modifier.align(Alignment.BottomStart).padding(4.dp)) }
             if (ownedQuantity > 0) {
                 OwnedBadge(ownedQuantity, Modifier.align(Alignment.TopEnd).padding(4.dp))
             }

@@ -46,6 +46,11 @@
     <string name="condition_damaged">Damaged</string>
     <string name="condition_unknown">Condition not specified</string>
     <string name="condition_not_specified">Not specified</string>
+    <string name="condition_near_mint_short">NM</string>
+    <string name="condition_lightly_played_short">LP</string>
+    <string name="condition_moderately_played_short">MP</string>
+    <string name="condition_heavily_played_short">HP</string>
+    <string name="condition_damaged_short">DMG</string>
     <!-- Set name with its code, e.g. "OP-01 Romance Dawn". -->
     <string name="set_with_code">%1$s %2$s</string>
     <!-- Set name followed by its language, e.g. "OP-01 Romance Dawn (JP)". -->

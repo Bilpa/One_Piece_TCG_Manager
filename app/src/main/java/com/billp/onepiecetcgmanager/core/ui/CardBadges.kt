@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.billp.onepiecetcgmanager.R
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 
 /** Test tag of the owned quantity badge. */
@@ -30,6 +31,27 @@ internal fun LanguageBadge(language: CardLanguage, modifier: Modifier = Modifier
     ) {
         Text(
             text = language.shortLabel(),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/**
+ * The condition of owned copies as its abbreviation, such as "NM", read out in full. Shows nothing
+ * when the condition is not specified.
+ */
+@Composable
+internal fun ConditionBadge(condition: CardCondition, modifier: Modifier = Modifier) {
+    val abbreviation = condition.abbreviation() ?: return
+    val description = condition.label()
+    Surface(
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
+        modifier = modifier.semantics { contentDescription = description },
+    ) {
+        Text(
+            text = abbreviation,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
         )
