@@ -26,6 +26,9 @@ interface CollectionDao {
     @Query("SELECT * FROM collection_entries WHERE cardId = :cardId ORDER BY dateAdded, id")
     fun observeEntriesForCard(cardId: String): Flow<List<CollectionEntryEntity>>
 
+    @Query("SELECT * FROM collection_entries WHERE cardId = :cardId ORDER BY dateAdded, id")
+    suspend fun getEntriesForCard(cardId: String): List<CollectionEntryEntity>
+
     @Query("SELECT * FROM collection_entries WHERE id = :id")
     suspend fun getEntry(id: String): CollectionEntryEntity?
 

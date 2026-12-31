@@ -39,6 +39,7 @@ class CollectionUseCasesTest {
     private val updateQuantity = UpdateCollectionEntryQuantity(collection, transactions, clock)
     private val removeEntry = RemoveCollectionEntry(collection)
     private val changeCondition = ChangeEntryCondition(collection, transactions, clock)
+    private val setFavorite = SetCardFavorite(collection, transactions, clock)
     private val observeCollection = ObserveCollection(collection)
 
     @Test
@@ -233,6 +234,62 @@ class CollectionUseCasesTest {
             ChangeConditionResult.EntryNotFound,
             changeCondition("missing", CardCondition.DAMAGED),
         )
+    }
+
+    @Test
+    fun favoritingACardMarksEveryEntryOfThatCardOnly() = runTest {
+        addCard(zoro.id)
+        addCard(zoro.id, condition = CardCondition.NEAR_MINT)
+        addCard(zoroAltArt.id)
+        clock.now = Instant.parse("2026-12-16T12:00:00Z")
+
+        val result = setFavorite(zoro.id, isFavorite = true)
+
+        assertEquals(SetFavoriteResult.Updated, result)
+        val (zoroEntries, others) = collection.entries.partition { it.cardId == zoro.id }
+        assertTrue(zoroEntries.all { it.isFavorite && it.updatedAt == clock.now })
+        assertFalse(others.single().isFavorite)
+    }
+
+    @Test
+    fun unfavoritingACardClearsEveryEntry() = runTest {
+        addCard(zoro.id)
+        addCard(zoro.id, condition = CardCondition.NEAR_MINT)
+        setFavorite(zoro.id, isFavorite = true)
+
+        setFavorite(zoro.id, isFavorite = false)
+
+        assertTrue(collection.entries.none { it.isFavorite })
+    }
+
+    @Test
+    fun favoritingLeavesEntriesThatAlreadyMatchUntouched() = runTest {
+        addCard(zoro.id)
+        setFavorite(zoro.id, isFavorite = true)
+        val before = collection.entries.single()
+        clock.now = Instant.parse("2026-12-16T12:00:00Z")
+
+        setFavorite(zoro.id, isFavorite = true)
+
+        assertEquals(before, collection.entries.single())
+    }
+
+    @Test
+    fun favoritingACardThatIsNotOwnedReportsNotOwned() = runTest {
+        assertEquals(SetFavoriteResult.NotOwned, setFavorite(zoro.id, isFavorite = true))
+        assertTrue(collection.entries.isEmpty())
+    }
+
+    @Test
+    fun copiesAddedInAnotherConditionInheritTheCardsFavorite() = runTest {
+        addCard(zoro.id)
+        setFavorite(zoro.id, isFavorite = true)
+
+        addCard(zoro.id, condition = CardCondition.DAMAGED)
+        addCard(zoroAltArt.id)
+
+        assertTrue(collection.entries.filter { it.cardId == zoro.id }.all { it.isFavorite })
+        assertFalse(collection.entries.single { it.cardId == zoroAltArt.id }.isFavorite)
     }
 
     @Test

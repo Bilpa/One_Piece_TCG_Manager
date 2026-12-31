@@ -42,6 +42,9 @@ class FakeCollectionRepository(
 
     override suspend fun getEntry(id: String): CollectionEntry? = entries.firstOrNull { it.id == id }
 
+    override suspend fun getEntriesForCard(cardId: String): List<CollectionEntry> =
+        entries.filter { it.cardId == cardId }.sortedWith(compareBy({ it.dateAdded }, { it.id }))
+
     override suspend fun findEntry(cardId: String, condition: CardCondition): CollectionEntry? =
         entries.firstOrNull { it.cardId == cardId && it.condition == condition }
 
