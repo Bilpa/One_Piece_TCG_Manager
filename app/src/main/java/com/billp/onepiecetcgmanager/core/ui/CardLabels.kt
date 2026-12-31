@@ -63,6 +63,10 @@ fun CardType.label(): String = when (this) {
     is CardType.Unknown -> sourceValue
 }
 
+/** Conditions in the order they are offered: not specified first, then from best to worst. */
+val CONDITION_CHOICES: List<CardCondition> = listOf(CardCondition.UNKNOWN) +
+    CardCondition.entries.filter { it != CardCondition.UNKNOWN }
+
 @Composable
 fun CardCondition.label(): String = stringResource(
     when (this) {
@@ -74,6 +78,11 @@ fun CardCondition.label(): String = stringResource(
         CardCondition.UNKNOWN -> R.string.condition_unknown
     },
 )
+
+/** The condition's name where the context says it is a condition: "Not specified" when unset. */
+@Composable
+fun CardCondition.choiceLabel(): String =
+    if (this == CardCondition.UNKNOWN) stringResource(R.string.condition_not_specified) else label()
 
 /** The set's code such as "OP-01", or its name when the code is unknown. */
 fun CardSet.shortLabel(): String = code ?: name

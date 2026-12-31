@@ -45,6 +45,7 @@
     <string name="condition_heavily_played">Heavily Played</string>
     <string name="condition_damaged">Damaged</string>
     <string name="condition_unknown">Condition not specified</string>
+    <string name="condition_not_specified">Not specified</string>
     <!-- Set name with its code, e.g. "OP-01 Romance Dawn". -->
     <string name="set_with_code">%1$s %2$s</string>
     <!-- Set name followed by its language, e.g. "OP-01 Romance Dawn (JP)". -->
@@ -144,6 +145,13 @@
         <item quantity="other">Remove all %1$d copies of %2$s (%3$s)?</item>
     </plurals>
     <string name="card_details_update_failed">Your collection could not be updated.</string>
+    <string name="card_details_condition">Condition</string>
+    <string name="card_details_change_condition">Change condition</string>
+    <string name="card_details_add_other_condition">Add copies in another condition</string>
+    <plurals name="card_details_copies_combined">
+        <item quantity="one">Combined with the copies already in that condition: %1$d copy in all.</item>
+        <item quantity="other">Combined with the copies already in that condition: %1$d copies in all.</item>
+    </plurals>
 
     <!-- Settings -->
     <string name="settings_section_appearance">Appearance</string>

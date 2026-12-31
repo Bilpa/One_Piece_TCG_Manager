@@ -52,8 +52,11 @@ class CardDetailsScreenTest {
         }
     }
 
-    private fun loaded(vararg entries: CollectionEntry, pendingRemoval: CollectionEntry? = null, updateFailed: Boolean = false) =
-        CardDetailsUiState.Loaded(CardDetails(zoro, romanceDawn, entries.toList()), pendingRemoval, updateFailed)
+    private fun loaded(
+        vararg entries: CollectionEntry,
+        pendingRemoval: CollectionEntry? = null,
+        message: CardDetailsMessage? = null,
+    ) = CardDetailsUiState.Loaded(CardDetails(zoro, romanceDawn, entries.toList()), pendingRemoval, message)
 
     @Test
     fun showsTheCardsAttributesAndLeavesOutMissingOnes() {
@@ -81,18 +84,69 @@ class CardDetailsScreenTest {
     }
 
     @Test
-    fun addDialogAddsTheChosenNumberOfCopies() {
-        val added = mutableListOf<Int>()
-        show(loaded(), CardDetailsActions(onAddToCollection = { added += it }))
+    fun addDialogAddsTheChosenNumberOfCopiesWithoutACondition() {
+        val added = mutableListOf<Pair<Int, CardCondition>>()
+        show(loaded(), CardDetailsActions(onAddToCollection = { quantity, condition -> added += quantity to condition }))
         composeRule.onNodeWithText(string(R.string.card_details_not_owned)).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.condition_not_specified)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(string(R.string.card_details_more)).performClick()
         composeRule.onNodeWithContentDescription(string(R.string.card_details_more)).performClick()
         composeRule.onNodeWithText(string(R.string.action_add)).performClick()
 
-        assertEquals(listOf(3), added)
+        assertEquals(listOf(3 to CardCondition.UNKNOWN), added)
         composeRule.onNodeWithText(string(R.string.card_details_add_quantity)).assertDoesNotExist()
+    }
+
+    @Test
+    fun addDialogAddsInTheChosenCondition() {
+        val added = mutableListOf<Pair<Int, CardCondition>>()
+        show(loaded(), CardDetailsActions(onAddToCollection = { quantity, condition -> added += quantity to condition }))
+
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_change_condition)).performClick()
+        composeRule.onNodeWithText(string(R.string.condition_near_mint)).performClick()
+        composeRule.onNodeWithText(string(R.string.action_add)).performClick()
+
+        assertEquals(listOf(1 to CardCondition.NEAR_MINT), added)
+    }
+
+    @Test
+    fun anOwnedCardCanGetCopiesInAnotherCondition() {
+        show(loaded(entry(2)))
+
+        composeRule.onNodeWithText(string(R.string.card_details_add_other_condition)).performScrollTo().performClick()
+
+        composeRule.onNodeWithText(string(R.string.card_details_add_quantity)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anEntrysConditionCanBeChanged() {
+        val entry = entry(2)
+        val changes = mutableListOf<Pair<CollectionEntry, CardCondition>>()
+        show(loaded(entry), CardDetailsActions(onConditionChange = { changed, condition -> changes += changed to condition }))
+
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_change_condition))
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText(string(R.string.condition_lightly_played)).performClick()
+
+        assertEquals(listOf(entry to CardCondition.LIGHTLY_PLAYED), changes)
+        composeRule.onNodeWithText(string(R.string.condition_damaged)).assertDoesNotExist()
+    }
+
+    @Test
+    fun choosingTheCurrentConditionChangesNothing() {
+        val changes = mutableListOf<CardCondition>()
+        show(loaded(entry(2)), CardDetailsActions(onConditionChange = { _, condition -> changes += condition }))
+
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_change_condition))
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText(string(R.string.condition_not_specified)).performClick()
+
+        assertTrue(changes.isEmpty())
     }
 
     @Test
@@ -120,8 +174,7 @@ class CardDetailsScreenTest {
         composeRule.onNodeWithText("2 copies").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(string(R.string.card_details_add)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.card_details_not_owned)).assertDoesNotExist()
-        // A single unassessed entry needs no condition label.
-        composeRule.onNodeWithText(string(R.string.condition_unknown)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.condition_unknown)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -162,10 +215,20 @@ class CardDetailsScreenTest {
     @Test
     fun failedUpdateShowsAMessage() {
         var shown = false
-        show(loaded(updateFailed = true), CardDetailsActions(onUpdateFailureShown = { shown = true }))
+        show(loaded(message = CardDetailsMessage.UpdateFailed), CardDetailsActions(onMessageShown = { shown = true }))
 
         composeRule.onNodeWithText(string(R.string.card_details_update_failed)).assertIsDisplayed()
         composeRule.waitUntil(timeoutMillis = 10_000) { shown }
+    }
+
+    @Test
+    fun combinedCopiesAreReported() {
+        show(loaded(entry(5), message = CardDetailsMessage.CopiesCombined(Quantity(5))))
+
+        composeRule.onNodeWithText(
+            InstrumentationRegistry.getInstrumentation().targetContext.resources
+                .getQuantityString(R.plurals.card_details_copies_combined, 5, 5),
+        ).assertIsDisplayed()
     }
 
     @Test

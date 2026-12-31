@@ -8,6 +8,8 @@ import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
 import com.billp.onepiecetcgmanager.domain.model.Quantity
 import com.billp.onepiecetcgmanager.domain.usecase.AddCardResult
 import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
+import com.billp.onepiecetcgmanager.domain.usecase.ChangeConditionResult
+import com.billp.onepiecetcgmanager.domain.usecase.ChangeEntryCondition
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardDetails
 import com.billp.onepiecetcgmanager.domain.usecase.RemoveCollectionEntry
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
@@ -35,27 +37,45 @@ class CardDetailsViewModel @Inject constructor(
     private val addCardToCollection: AddCardToCollection,
     private val updateCollectionEntryQuantity: UpdateCollectionEntryQuantity,
     private val removeCollectionEntry: RemoveCollectionEntry,
+    private val changeEntryCondition: ChangeEntryCondition,
 ) : ViewModel() {
 
     private val cardId: String = checkNotNull(savedStateHandle[CARD_ID_ARG]) { "Missing $CARD_ID_ARG" }
     private val pendingRemoval = MutableStateFlow<CollectionEntry?>(null)
-    private val updateFailed = MutableStateFlow(false)
+    private val message = MutableStateFlow<CardDetailsMessage?>(null)
 
     val uiState: StateFlow<CardDetailsUiState> = combine(
         observeCardDetails(cardId),
         pendingRemoval,
-        updateFailed,
-    ) { details, pendingRemoval, updateFailed ->
+        message,
+    ) { details, pendingRemoval, message ->
         if (details == null) {
             CardDetailsUiState.NotFound
         } else {
-            CardDetailsUiState.Loaded(details, pendingRemoval, updateFailed)
+            CardDetailsUiState.Loaded(details, pendingRemoval, message)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CardDetailsUiState.Loading)
 
-    /** Adds [quantity] copies in unassessed condition, joining an existing entry for them. */
-    fun onAddToCollection(quantity: Int) {
-        mutate { addCardToCollection(cardId, Quantity(quantity), CardCondition.UNKNOWN) !is AddCardResult.CardNotFound }
+    /** Adds [quantity] copies in [condition], joining an existing entry for them. */
+    fun onAddToCollection(quantity: Int, condition: CardCondition = CardCondition.UNKNOWN) {
+        mutate { addCardToCollection(cardId, Quantity(quantity), condition) !is AddCardResult.CardNotFound }
+    }
+
+    /**
+     * Sets the condition of [entry]'s copies. If the card is already owned in [condition], the copies
+     * join that entry and the user is told so.
+     */
+    fun onConditionChange(entry: CollectionEntry, condition: CardCondition) {
+        mutate {
+            when (val result = changeEntryCondition(entry.id, condition)) {
+                is ChangeConditionResult.Changed -> true
+                is ChangeConditionResult.Merged -> {
+                    message.value = CardDetailsMessage.CopiesCombined(result.entry.quantity)
+                    true
+                }
+                ChangeConditionResult.EntryNotFound -> false
+            }
+        }
     }
 
     /** Adds one copy to [entry]. */
@@ -90,8 +110,8 @@ class CardDetailsViewModel @Inject constructor(
         pendingRemoval.value = null
     }
 
-    fun onUpdateFailureShown() {
-        updateFailed.value = false
+    fun onMessageShown() {
+        message.value = null
     }
 
     /** Runs a collection change; [change] returns false when it could not be applied. */
@@ -104,7 +124,7 @@ class CardDetailsViewModel @Inject constructor(
             } catch (e: Exception) {
                 false
             }
-            if (!applied) updateFailed.value = true
+            if (!applied) message.value = CardDetailsMessage.UpdateFailed
         }
     }
 }
