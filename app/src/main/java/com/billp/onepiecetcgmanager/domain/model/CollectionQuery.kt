@@ -11,6 +11,8 @@ data class CollectionQuery(
     val colors: Set<CardColor> = emptySet(),
     val rarities: Set<Rarity> = emptySet(),
     val cardTypes: Set<CardType> = emptySet(),
+    val favoritesOnly: Boolean = false,
+    val conditions: Set<CardCondition> = emptySet(),
     val sort: CollectionSort = CollectionSort.DATE_ADDED,
 )
 
@@ -44,11 +46,12 @@ fun List<CollectionEntryWithCard>.summarize(): CollectionSummary = CollectionSum
 
 /**
  * The entries matching [query], in its order. The search text matches the card name or number,
- * ignoring case and surrounding spaces; a card matches a filter set when it has any of its values.
+ * ignoring case and surrounding spaces; a card matches a filter set when it has any of its values,
+ * and an entry matches the condition filter when it is in one of the selected conditions.
  */
 fun List<CollectionEntryWithCard>.filterAndSort(query: CollectionQuery): List<CollectionEntryWithCard> {
     val text = query.text.trim()
-    return filter { (_, card) ->
+    return filter { (entry, card) ->
         (
             text.isEmpty() ||
                 card.name.contains(text, ignoreCase = true) ||
@@ -58,7 +61,9 @@ fun List<CollectionEntryWithCard>.filterAndSort(query: CollectionQuery): List<Co
             (query.setId == null || card.setId == query.setId) &&
             (query.colors.isEmpty() || card.colors.any { it in query.colors }) &&
             (query.rarities.isEmpty() || card.rarity in query.rarities) &&
-            (query.cardTypes.isEmpty() || card.cardType in query.cardTypes)
+            (query.cardTypes.isEmpty() || card.cardType in query.cardTypes) &&
+            (!query.favoritesOnly || entry.isFavorite) &&
+            (query.conditions.isEmpty() || entry.condition in query.conditions)
     }.sortedWith(query.sort.comparator())
 }
 

@@ -40,6 +40,7 @@ private val THUMBNAIL_WIDTH = 56.dp
  * @param setLabel The card's set as shown to the user, such as "OP-01"; null when unknown.
  * @param ownedQuantity Owned copies; 0 when the card is not in the collection.
  * @param condition The condition of the copies the row stands for; null for a catalog card.
+ * @param isFavorite Whether to mark the card as a favorite.
  * @param onClick Null when the row cannot be opened.
  * @param trailingContent Extra details shown before the owned quantity.
  */
@@ -50,6 +51,7 @@ fun CardListItem(
     ownedQuantity: Int,
     modifier: Modifier = Modifier,
     condition: CardCondition? = null,
+    isFavorite: Boolean = false,
     onClick: (() -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -94,6 +96,7 @@ fun CardListItem(
                 )
                 LanguageBadge(card.language)
                 condition?.let { ConditionBadge(it) }
+                if (isFavorite) FavoriteBadge()
             }
             val rarityAndType = listOfNotNull(card.rarity?.label(), card.cardType?.label())
             if (rarityAndType.isNotEmpty()) {

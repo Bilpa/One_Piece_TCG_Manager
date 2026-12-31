@@ -3,6 +3,7 @@ package com.billp.onepiecetcgmanager.feature.collection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardType
@@ -103,6 +104,15 @@ class CollectionViewModel @Inject constructor(
 
     fun onCardTypeToggled(cardType: CardType) {
         filters.update { it.copy(cardTypes = it.cardTypes.toggle(cardType)) }
+    }
+
+    /** Shows only favorite cards, or all cards again. */
+    fun onFavoritesOnlyToggled() {
+        filters.update { it.copy(favoritesOnly = !it.favoritesOnly) }
+    }
+
+    fun onConditionToggled(condition: CardCondition) {
+        filters.update { it.copy(conditions = it.conditions.toggle(condition)) }
     }
 
     fun onSortSelected(sort: CollectionSort) {

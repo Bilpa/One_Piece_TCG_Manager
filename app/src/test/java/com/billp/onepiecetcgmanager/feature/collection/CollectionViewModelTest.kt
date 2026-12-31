@@ -81,13 +81,20 @@ class CollectionViewModelTest {
     private val CollectionViewModel.cards: List<Card>
         get() = loaded.entries.map { it.card }
 
-    private suspend fun own(card: Card, quantity: Int = 1, addedSecond: Long, condition: CardCondition = CardCondition.UNKNOWN) {
+    private suspend fun own(
+        card: Card,
+        quantity: Int = 1,
+        addedSecond: Long,
+        condition: CardCondition = CardCondition.UNKNOWN,
+        isFavorite: Boolean = false,
+    ) {
         collection.insert(
             CollectionEntry(
                 id = "${card.id}/$condition",
                 cardId = card.id,
                 quantity = Quantity(quantity),
                 condition = condition,
+                isFavorite = isFavorite,
                 dateAdded = Instant.ofEpochSecond(addedSecond),
                 updatedAt = Instant.ofEpochSecond(addedSecond),
             ),
@@ -166,6 +173,29 @@ class CollectionViewModelTest {
         assertEquals(listOf(law), viewModel.cards)
         // The summary still covers the whole collection.
         assertEquals(5, viewModel.loaded.summary.totalCopies)
+    }
+
+    @Test
+    fun favoritesAndConditionFiltersApplyAndAreCleared() = runTest {
+        own(zoro, addedSecond = 1, isFavorite = true)
+        own(zoro, addedSecond = 2, condition = CardCondition.DAMAGED, isFavorite = true)
+        own(law, addedSecond = 3, condition = CardCondition.DAMAGED)
+        own(luffy, addedSecond = 4)
+        val viewModel = observedViewModel()
+
+        viewModel.onFavoritesOnlyToggled()
+        assertTrue(viewModel.loaded.filters.isActive)
+        assertEquals(listOf(zoro, zoro), viewModel.cards)
+
+        viewModel.onConditionToggled(CardCondition.DAMAGED)
+        assertEquals(listOf(zoro), viewModel.cards)
+
+        viewModel.onFavoritesOnlyToggled()
+        assertEquals(listOf(law, zoro), viewModel.cards)
+
+        viewModel.onClearFilters()
+        assertEquals(CollectionFilters(), viewModel.loaded.filters)
+        assertEquals(listOf(luffy, law, zoro, zoro), viewModel.cards)
     }
 
     @Test

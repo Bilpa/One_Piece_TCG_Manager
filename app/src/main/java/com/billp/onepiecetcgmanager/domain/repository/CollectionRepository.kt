@@ -19,6 +19,9 @@ interface CollectionRepository {
 
     suspend fun getEntry(id: String): CollectionEntry?
 
+    /** The entries for one card, one per condition, oldest first. */
+    suspend fun getEntriesForCard(cardId: String): List<CollectionEntry>
+
     suspend fun findEntry(cardId: String, condition: CardCondition): CollectionEntry?
 
     suspend fun insert(entry: CollectionEntry)

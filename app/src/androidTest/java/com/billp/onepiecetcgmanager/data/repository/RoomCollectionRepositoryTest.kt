@@ -15,6 +15,8 @@ import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
 import com.billp.onepiecetcgmanager.domain.usecase.ChangeConditionResult
 import com.billp.onepiecetcgmanager.domain.usecase.ChangeEntryCondition
 import com.billp.onepiecetcgmanager.domain.usecase.RemoveCollectionEntry
+import com.billp.onepiecetcgmanager.domain.usecase.SetCardFavorite
+import com.billp.onepiecetcgmanager.domain.usecase.SetFavoriteResult
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateQuantityResult
 import kotlinx.coroutines.async
@@ -52,6 +54,7 @@ class RoomCollectionRepositoryTest {
     private val updateQuantity = UpdateCollectionEntryQuantity(collection, transactions, clock)
     private val removeEntry = RemoveCollectionEntry(collection)
     private val changeCondition = ChangeEntryCondition(collection, transactions, clock)
+    private val setFavorite = SetCardFavorite(collection, transactions, clock)
 
     private val zoro = testCard("en:OP01-001")
     private val zoroJapanese = testCard("jp:OP01-001")
@@ -140,6 +143,8 @@ class RoomCollectionRepositoryTest {
             collection.delete("a")
             assertEquals(listOf(later), awaitItem())
         }
+        assertEquals(listOf(later), collection.getEntriesForCard(zoro.id))
+        assertEquals(emptyList<CollectionEntry>(), collection.getEntriesForCard("en:OP01-999"))
     }
 
     @Test
@@ -212,6 +217,19 @@ class RoomCollectionRepositoryTest {
         assertEquals(ChangeConditionResult.Merged(expected), merged)
         assertNull(collection.getEntry(unassessed.id))
         assertEquals(listOf(expected), collection.observeEntriesForCard(zoro.id).first())
+    }
+
+    @Test
+    fun favoritesApplyToEveryEntryOfACardInTheDatabase() = runTest {
+        addCard(zoro.id)
+        addCard(zoroJapanese.id)
+
+        assertEquals(SetFavoriteResult.Updated, setFavorite(zoro.id, isFavorite = true))
+        val damaged = (addCard(zoro.id, condition = CardCondition.DAMAGED) as AddCardResult.Created).entry
+
+        assertTrue(damaged.isFavorite)
+        assertTrue(collection.getEntriesForCard(zoro.id).all { it.isFavorite })
+        assertFalse(collection.getEntriesForCard(zoroJapanese.id).single().isFavorite)
     }
 
     @Test

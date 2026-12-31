@@ -59,6 +59,7 @@
     <!-- Card tiles -->
     <!-- Owned quantity badge, e.g. "×3". -->
     <string name="card_owned_badge">×%1$d</string>
+    <string name="card_favorite">Favorite</string>
     <plurals name="card_owned_description">
         <item quantity="one">%d copy owned</item>
         <item quantity="other">%d copies owned</item>
@@ -76,6 +77,8 @@
     <string name="filter_color">Color</string>
     <string name="filter_rarity">Rarity</string>
     <string name="filter_type">Type</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_condition">Condition</string>
     <!-- Filter chip with its single selected value, e.g. "Color: Red". -->
     <string name="filter_with_value">%1$s: %2$s</string>
     <!-- Filter chip with the number of selected values, e.g. "Color (2)". -->

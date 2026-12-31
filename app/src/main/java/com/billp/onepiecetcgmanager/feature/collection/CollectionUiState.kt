@@ -1,6 +1,7 @@
 package com.billp.onepiecetcgmanager.feature.collection
 
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSet
@@ -18,12 +19,14 @@ data class CollectionFilters(
     val colors: Set<CardColor> = emptySet(),
     val rarities: Set<Rarity> = emptySet(),
     val cardTypes: Set<CardType> = emptySet(),
+    val favoritesOnly: Boolean = false,
+    val conditions: Set<CardCondition> = emptySet(),
     val sort: CollectionSort = CollectionSort.DATE_ADDED,
 ) {
     /** True when any filter narrows the entries; the sort order does not count. */
     val isActive: Boolean
         get() = language != null || setId != null || colors.isNotEmpty() ||
-            rarities.isNotEmpty() || cardTypes.isNotEmpty()
+            rarities.isNotEmpty() || cardTypes.isNotEmpty() || favoritesOnly || conditions.isNotEmpty()
 
     fun toQuery(text: String) = CollectionQuery(
         text = text,
@@ -32,6 +35,8 @@ data class CollectionFilters(
         colors = colors,
         rarities = rarities,
         cardTypes = cardTypes,
+        favoritesOnly = favoritesOnly,
+        conditions = conditions,
         sort = sort,
     )
 }

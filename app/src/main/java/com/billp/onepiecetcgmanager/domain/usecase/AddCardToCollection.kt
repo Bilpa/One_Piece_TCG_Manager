@@ -12,7 +12,8 @@ import javax.inject.Inject
 
 /**
  * Adds owned copies of a catalog card. Copies matching an existing entry's card and condition
- * increase that entry's quantity instead of creating a second entry.
+ * increase that entry's quantity instead of creating a second entry. A new entry is a favorite
+ * when the card already is one, so every entry of a card shares the favorite.
  */
 class AddCardToCollection @Inject constructor(
     private val catalogRepository: CardCatalogRepository,
@@ -42,6 +43,7 @@ class AddCardToCollection @Inject constructor(
                 cardId = cardId,
                 quantity = quantity,
                 condition = condition,
+                isFavorite = collectionRepository.getEntriesForCard(cardId).any { it.isFavorite },
                 dateAdded = now,
                 updatedAt = now,
             )

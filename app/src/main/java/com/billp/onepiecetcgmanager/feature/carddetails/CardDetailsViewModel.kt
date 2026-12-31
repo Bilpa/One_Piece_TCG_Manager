@@ -12,6 +12,8 @@ import com.billp.onepiecetcgmanager.domain.usecase.ChangeConditionResult
 import com.billp.onepiecetcgmanager.domain.usecase.ChangeEntryCondition
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardDetails
 import com.billp.onepiecetcgmanager.domain.usecase.RemoveCollectionEntry
+import com.billp.onepiecetcgmanager.domain.usecase.SetCardFavorite
+import com.billp.onepiecetcgmanager.domain.usecase.SetFavoriteResult
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateQuantityResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +40,7 @@ class CardDetailsViewModel @Inject constructor(
     private val updateCollectionEntryQuantity: UpdateCollectionEntryQuantity,
     private val removeCollectionEntry: RemoveCollectionEntry,
     private val changeEntryCondition: ChangeEntryCondition,
+    private val setCardFavorite: SetCardFavorite,
 ) : ViewModel() {
 
     private val cardId: String = checkNotNull(savedStateHandle[CARD_ID_ARG]) { "Missing $CARD_ID_ARG" }
@@ -76,6 +79,11 @@ class CardDetailsViewModel @Inject constructor(
                 ChangeConditionResult.EntryNotFound -> false
             }
         }
+    }
+
+    /** Marks or unmarks the card as a favorite, for all its entries. */
+    fun onFavoriteChange(isFavorite: Boolean) {
+        mutate { setCardFavorite(cardId, isFavorite) is SetFavoriteResult.Updated }
     }
 
     /** Adds one copy to [entry]. */

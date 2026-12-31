@@ -26,6 +26,9 @@ class RoomCollectionRepository @Inject constructor(
 
     override suspend fun getEntry(id: String): CollectionEntry? = collectionDao.getEntry(id)?.toDomain()
 
+    override suspend fun getEntriesForCard(cardId: String): List<CollectionEntry> =
+        collectionDao.getEntriesForCard(cardId).map { it.toDomain() }
+
     override suspend fun findEntry(cardId: String, condition: CardCondition): CollectionEntry? =
         collectionDao.findEntry(cardId, condition.name)?.toDomain()
 
