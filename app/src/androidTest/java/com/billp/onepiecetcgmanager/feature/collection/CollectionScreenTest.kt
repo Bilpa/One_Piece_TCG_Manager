@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,12 +46,12 @@ class CollectionScreenTest {
     private val zoro = testCard("en:OP01-001", name = "Roronoa Zoro")
     private val law = testCard("en:OP01-002", name = "Trafalgar Law")
 
-    private fun owned(card: Card, quantity: Int) = CollectionEntryWithCard(
+    private fun owned(card: Card, quantity: Int, condition: CardCondition = CardCondition.UNKNOWN) = CollectionEntryWithCard(
         entry = CollectionEntry(
-            id = card.id,
+            id = "${card.id}/$condition",
             cardId = card.id,
             quantity = Quantity(quantity),
-            condition = CardCondition.UNKNOWN,
+            condition = condition,
             dateAdded = Instant.EPOCH,
             updatedAt = Instant.EPOCH,
         ),
@@ -85,6 +86,35 @@ class CollectionScreenTest {
         composeRule.onNodeWithText("Trafalgar Law").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("3 copies owned", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("2 cards · 4 copies").assertIsDisplayed()
+    }
+
+    @Test
+    fun tilesShowAKnownConditionAsItsAbbreviation() {
+        // Two tiles fit side by side even on the smallest supported screen.
+        show(loaded(listOf(owned(zoro, 2, CardCondition.NEAR_MINT), owned(law, 1, CardCondition.DAMAGED))))
+
+        composeRule.onNodeWithText("NM", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("DMG", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(string(R.string.condition_near_mint), useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun tilesWithoutAConditionHaveNoConditionBadge() {
+        show(loaded(listOf(owned(zoro, 2), owned(law, 1))))
+
+        composeRule.onAllNodesWithContentDescription(string(R.string.condition_unknown), useUnmergedTree = true)
+            .assertCountEquals(0)
+        composeRule.onAllNodesWithText("NM", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun listRowsShowAKnownConditionAsItsAbbreviation() {
+        show(loaded(listOf(owned(zoro, 2, CardCondition.LIGHTLY_PLAYED), owned(law, 1)), displayMode = CardDisplayMode.LIST))
+
+        composeRule.onNodeWithText("LP", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription(string(R.string.condition_unknown), useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 
     @Test

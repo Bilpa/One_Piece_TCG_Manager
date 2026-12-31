@@ -12,6 +12,8 @@ import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
 import com.billp.onepiecetcgmanager.domain.model.Quantity
 import com.billp.onepiecetcgmanager.domain.usecase.AddCardResult
 import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
+import com.billp.onepiecetcgmanager.domain.usecase.ChangeConditionResult
+import com.billp.onepiecetcgmanager.domain.usecase.ChangeEntryCondition
 import com.billp.onepiecetcgmanager.domain.usecase.RemoveCollectionEntry
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateQuantityResult
@@ -49,6 +51,7 @@ class RoomCollectionRepositoryTest {
     private val addCard = AddCardToCollection(catalog, collection, transactions, clock, UuidIdGenerator())
     private val updateQuantity = UpdateCollectionEntryQuantity(collection, transactions, clock)
     private val removeEntry = RemoveCollectionEntry(collection)
+    private val changeCondition = ChangeEntryCondition(collection, transactions, clock)
 
     private val zoro = testCard("en:OP01-001")
     private val zoroJapanese = testCard("jp:OP01-001")
@@ -190,6 +193,25 @@ class RoomCollectionRepositoryTest {
 
         assertTrue(removeEntry(created.entry.id))
         assertNull(collection.findEntry(zoro.id, CardCondition.NEAR_MINT))
+    }
+
+    @Test
+    fun changingTheConditionChangesOrMergesEntriesInTheDatabase() = runTest {
+        val unassessed = (addCard(zoro.id, Quantity(2)) as AddCardResult.Created).entry
+        val nearMint = (addCard(zoro.id, Quantity(3), CardCondition.NEAR_MINT) as AddCardResult.Created).entry
+
+        val changed = changeCondition(unassessed.id, CardCondition.DAMAGED)
+        assertEquals(
+            ChangeConditionResult.Changed(unassessed.copy(condition = CardCondition.DAMAGED)),
+            changed,
+        )
+        assertEquals(CardCondition.DAMAGED, collection.getEntry(unassessed.id)?.condition)
+
+        val merged = changeCondition(unassessed.id, CardCondition.NEAR_MINT)
+        val expected = nearMint.copy(quantity = Quantity(5))
+        assertEquals(ChangeConditionResult.Merged(expected), merged)
+        assertNull(collection.getEntry(unassessed.id))
+        assertEquals(listOf(expected), collection.observeEntriesForCard(zoro.id).first())
     }
 
     @Test

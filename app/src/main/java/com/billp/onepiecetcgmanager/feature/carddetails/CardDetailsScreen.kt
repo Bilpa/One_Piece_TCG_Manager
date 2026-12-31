@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +23,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,8 +62,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billp.onepiecetcgmanager.R
 import com.billp.onepiecetcgmanager.core.designsystem.OnePieceTCGManagerTheme
+import com.billp.onepiecetcgmanager.core.ui.CONDITION_CHOICES
 import com.billp.onepiecetcgmanager.core.ui.CardImage
 import com.billp.onepiecetcgmanager.core.ui.label
+import com.billp.onepiecetcgmanager.core.ui.choiceLabel
 import com.billp.onepiecetcgmanager.domain.model.Card
 import com.billp.onepiecetcgmanager.domain.model.CardColor
 import com.billp.onepiecetcgmanager.domain.model.CardCondition
@@ -103,9 +109,10 @@ fun CardDetailsScreen(
             onIncrement = viewModel::onIncrement,
             onDecrement = viewModel::onDecrement,
             onRemove = viewModel::onRemove,
+            onConditionChange = viewModel::onConditionChange,
             onConfirmRemoval = viewModel::onConfirmRemoval,
             onDismissRemoval = viewModel::onDismissRemoval,
-            onUpdateFailureShown = viewModel::onUpdateFailureShown,
+            onMessageShown = viewModel::onMessageShown,
         ),
         modifier = modifier,
     )
@@ -114,13 +121,14 @@ fun CardDetailsScreen(
 /** The user actions of the card details screen. */
 data class CardDetailsActions(
     val onBack: () -> Unit = {},
-    val onAddToCollection: (quantity: Int) -> Unit = {},
+    val onAddToCollection: (quantity: Int, condition: CardCondition) -> Unit = { _, _ -> },
     val onIncrement: (CollectionEntry) -> Unit = {},
     val onDecrement: (CollectionEntry) -> Unit = {},
     val onRemove: (CollectionEntry) -> Unit = {},
+    val onConditionChange: (CollectionEntry, CardCondition) -> Unit = { _, _ -> },
     val onConfirmRemoval: () -> Unit = {},
     val onDismissRemoval: () -> Unit = {},
-    val onUpdateFailureShown: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
 )
 
 /** A card's details and the user's copies of it. */
@@ -132,12 +140,12 @@ fun CardDetailsScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val updateFailedMessage = stringResource(R.string.card_details_update_failed)
-    val updateFailed = (uiState as? CardDetailsUiState.Loaded)?.updateFailed == true
-    LaunchedEffect(updateFailed) {
-        if (updateFailed) {
-            snackbarHostState.showSnackbar(updateFailedMessage)
-            actions.onUpdateFailureShown()
+    val message = (uiState as? CardDetailsUiState.Loaded)?.message
+    val messageText = message?.let { messageText(it) }
+    LaunchedEffect(message) {
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            actions.onMessageShown()
         }
     }
 
@@ -244,9 +252,9 @@ private fun CardDetailsContent(details: CardDetails, actions: CardDetailsActions
     }
     if (showAddDialog) {
         AddToCollectionDialog(
-            onConfirm = { quantity ->
+            onConfirm = { quantity, condition ->
                 showAddDialog = false
-                actions.onAddToCollection(quantity)
+                actions.onAddToCollection(quantity, condition)
             },
             onDismiss = { showAddDialog = false },
         )
@@ -254,8 +262,8 @@ private fun CardDetailsContent(details: CardDetails, actions: CardDetailsActions
 }
 
 /**
- * The user's copies of the card: an add button while none are owned, otherwise a quantity stepper
- * per entry in its place.
+ * The user's copies of the card: an add button while none are owned, otherwise each entry's condition
+ * and quantity stepper, and a way to add copies in another condition.
  */
 @Composable
 private fun OwnedSection(details: CardDetails, actions: CardDetailsActions, onAddClick: () -> Unit) {
@@ -281,21 +289,69 @@ private fun OwnedSection(details: CardDetails, actions: CardDetailsActions, onAd
                 Text(stringResource(R.string.card_details_add), modifier = Modifier.padding(start = 8.dp))
             }
         }
-        // Conditions only tell entries apart, so a single unassessed entry needs no label.
-        val showConditions = details.entries.size > 1 ||
-            details.entries.any { it.condition != CardCondition.UNKNOWN }
         details.entries.forEach { entry ->
-            if (showConditions) {
-                Text(
-                    text = entry.condition.label(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
+            ConditionSelector(
+                condition = entry.condition,
+                onSelect = { actions.onConditionChange(entry, it) },
+            )
             QuantityStepper(entry, actions)
         }
+        if (details.entries.isNotEmpty()) {
+            TextButton(onClick = onAddClick) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                Text(
+                    stringResource(R.string.card_details_add_other_condition),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
     }
+}
+
+/**
+ * The chosen condition; tapping it lists the conditions to choose from. With [labeled], a "Condition"
+ * label beside it gives the context, so an unset condition reads "Not specified".
+ */
+@Composable
+private fun ConditionSelector(condition: CardCondition, onSelect: (CardCondition) -> Unit, labeled: Boolean = false) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text(if (labeled) condition.choiceLabel() else condition.label())
+            Icon(
+                painterResource(R.drawable.ic_arrow_drop_down),
+                contentDescription = stringResource(R.string.card_details_change_condition),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            CONDITION_CHOICES.forEach { choice ->
+                DropdownMenuItem(
+                    text = { Text(choice.choiceLabel()) },
+                    onClick = {
+                        expanded = false
+                        if (choice != condition) onSelect(choice)
+                    },
+                    leadingIcon = {
+                        if (choice == condition) {
+                            Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                        } else {
+                            Spacer(Modifier.size(24.dp))
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun messageText(message: CardDetailsMessage): String = when (message) {
+    CardDetailsMessage.UpdateFailed -> stringResource(R.string.card_details_update_failed)
+    is CardDetailsMessage.CopiesCombined -> pluralStringResource(
+        R.plurals.card_details_copies_combined,
+        message.quantity.value,
+        message.quantity.value,
+    )
 }
 
 /** An entry's copies between − and + in a button-shaped pill. On the last copy, − becomes Remove. */
@@ -413,39 +469,52 @@ private fun ZoomedCard(card: Card, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun AddToCollectionDialog(onConfirm: (quantity: Int) -> Unit, onDismiss: () -> Unit) {
+private fun AddToCollectionDialog(
+    onConfirm: (quantity: Int, condition: CardCondition) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var quantity by rememberSaveable { mutableIntStateOf(1) }
+    var condition by rememberSaveable { mutableStateOf(CardCondition.UNKNOWN) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.card_details_add)) },
         text = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.card_details_add_quantity),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { quantity-- }, enabled = quantity > 1) {
-                    Icon(
-                        painterResource(R.drawable.ic_remove),
-                        contentDescription = stringResource(R.string.card_details_fewer),
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.card_details_add_quantity),
+                        modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { quantity-- }, enabled = quantity > 1) {
+                        Icon(
+                            painterResource(R.drawable.ic_remove),
+                            contentDescription = stringResource(R.string.card_details_fewer),
+                        )
+                    }
+                    Text(
+                        text = quantity.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(min = 32.dp),
+                    )
+                    IconButton(onClick = { quantity++ }, enabled = quantity < MAX_COPIES_TO_ADD) {
+                        Icon(
+                            painterResource(R.drawable.ic_add),
+                            contentDescription = stringResource(R.string.card_details_more),
+                        )
+                    }
                 }
-                Text(
-                    text = quantity.toString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 32.dp),
-                )
-                IconButton(onClick = { quantity++ }, enabled = quantity < MAX_COPIES_TO_ADD) {
-                    Icon(
-                        painterResource(R.drawable.ic_add),
-                        contentDescription = stringResource(R.string.card_details_more),
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.card_details_condition),
+                        modifier = Modifier.weight(1f),
                     )
+                    ConditionSelector(condition = condition, onSelect = { condition = it }, labeled = true)
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(quantity) }) { Text(stringResource(R.string.action_add)) }
+            TextButton(onClick = { onConfirm(quantity, condition) }) { Text(stringResource(R.string.action_add)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }

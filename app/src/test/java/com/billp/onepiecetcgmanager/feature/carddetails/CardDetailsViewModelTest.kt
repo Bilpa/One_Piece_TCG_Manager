@@ -13,6 +13,7 @@ import com.billp.onepiecetcgmanager.domain.model.CardSet
 import com.billp.onepiecetcgmanager.domain.model.CollectionEntry
 import com.billp.onepiecetcgmanager.domain.model.Quantity
 import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
+import com.billp.onepiecetcgmanager.domain.usecase.ChangeEntryCondition
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardDetails
 import com.billp.onepiecetcgmanager.domain.usecase.RemoveCollectionEntry
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
@@ -23,9 +24,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
@@ -50,6 +49,7 @@ class CardDetailsViewModelTest {
         addCardToCollection = AddCardToCollection(catalog, collection, transactions, clock, SequentialIdGenerator()),
         updateCollectionEntryQuantity = UpdateCollectionEntryQuantity(collection, transactions, clock),
         removeCollectionEntry = RemoveCollectionEntry(collection),
+        changeEntryCondition = ChangeEntryCondition(collection, transactions, clock),
     )
 
     /** Creates the ViewModel and keeps its state subscribed, as a visible screen does. */
@@ -107,6 +107,60 @@ class CardDetailsViewModelTest {
         val entry = viewModel.loaded.details.entries.single()
         assertEquals(Quantity(3), entry.quantity)
         assertEquals(CardCondition.UNKNOWN, entry.condition)
+    }
+
+    @Test
+    fun addingInAConditionCreatesAnEntryInThatCondition() = runTest {
+        own(2)
+        val viewModel = observedViewModel()
+
+        viewModel.onAddToCollection(1, CardCondition.NEAR_MINT)
+
+        assertEquals(
+            listOf(CardCondition.UNKNOWN to Quantity(2), CardCondition.NEAR_MINT to Quantity(1)),
+            viewModel.loaded.details.entries.map { it.condition to it.quantity },
+        )
+    }
+
+    @Test
+    fun changingTheConditionUpdatesTheEntry() = runTest {
+        val entry = own(2)
+        val viewModel = observedViewModel()
+
+        viewModel.onConditionChange(entry, CardCondition.LIGHTLY_PLAYED)
+
+        val changed = viewModel.loaded.details.entries.single()
+        assertEquals(entry.id, changed.id)
+        assertEquals(CardCondition.LIGHTLY_PLAYED, changed.condition)
+        assertNull(viewModel.loaded.message)
+    }
+
+    @Test
+    fun changingToAnOwnedConditionCombinesTheCopiesAndSaysSo() = runTest {
+        val unassessed = own(2)
+        own(3, CardCondition.NEAR_MINT)
+        val viewModel = observedViewModel()
+
+        viewModel.onConditionChange(unassessed, CardCondition.NEAR_MINT)
+
+        val combined = viewModel.loaded.details.entries.single()
+        assertEquals(CardCondition.NEAR_MINT, combined.condition)
+        assertEquals(Quantity(5), combined.quantity)
+        assertEquals(CardDetailsMessage.CopiesCombined(Quantity(5)), viewModel.loaded.message)
+
+        viewModel.onMessageShown()
+        assertNull(viewModel.loaded.message)
+    }
+
+    @Test
+    fun changingTheConditionOfAnEntryRemovedElsewhereIsReported() = runTest {
+        val entry = own(1)
+        val viewModel = observedViewModel()
+        collection.delete(entry.id)
+
+        viewModel.onConditionChange(entry, CardCondition.DAMAGED)
+
+        assertEquals(CardDetailsMessage.UpdateFailed, viewModel.loaded.message)
     }
 
     @Test
@@ -173,11 +227,11 @@ class CardDetailsViewModelTest {
         collection.failWrites = true
 
         viewModel.onAddToCollection(1)
-        assertTrue(viewModel.loaded.updateFailed)
+        assertEquals(CardDetailsMessage.UpdateFailed, viewModel.loaded.message)
         assertEquals(emptyList<CollectionEntry>(), viewModel.loaded.details.entries)
 
-        viewModel.onUpdateFailureShown()
-        assertFalse(viewModel.loaded.updateFailed)
+        viewModel.onMessageShown()
+        assertNull(viewModel.loaded.message)
     }
 
     @Test
@@ -188,6 +242,6 @@ class CardDetailsViewModelTest {
 
         viewModel.onDecrement(entry)
 
-        assertTrue(viewModel.loaded.updateFailed)
+        assertEquals(CardDetailsMessage.UpdateFailed, viewModel.loaded.message)
     }
 }

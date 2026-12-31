@@ -38,6 +38,7 @@ class CollectionUseCasesTest {
         AddCardToCollection(catalog, collection, transactions, clock, SequentialIdGenerator())
     private val updateQuantity = UpdateCollectionEntryQuantity(collection, transactions, clock)
     private val removeEntry = RemoveCollectionEntry(collection)
+    private val changeCondition = ChangeEntryCondition(collection, transactions, clock)
     private val observeCollection = ObserveCollection(collection)
 
     @Test
@@ -154,6 +155,84 @@ class CollectionUseCasesTest {
     @Test
     fun removingAMissingEntryReturnsFalse() = runTest {
         assertFalse(removeEntry("missing"))
+    }
+
+    @Test
+    fun changingTheConditionKeepsTheEntryAndTouchesUpdatedAt() = runTest {
+        addCard(zoro.id, Quantity(2))
+        val added = clock.now
+        clock.now = Instant.parse("2026-12-16T12:00:00Z")
+
+        val result = changeCondition("entry-1", CardCondition.LIGHTLY_PLAYED)
+
+        val entry = collection.entries.single()
+        assertEquals(ChangeConditionResult.Changed(entry), result)
+        assertEquals("entry-1", entry.id)
+        assertEquals(CardCondition.LIGHTLY_PLAYED, entry.condition)
+        assertEquals(Quantity(2), entry.quantity)
+        assertEquals(added, entry.dateAdded)
+        assertEquals(clock.now, entry.updatedAt)
+    }
+
+    @Test
+    fun changingToTheSameConditionLeavesTheEntryUnchanged() = runTest {
+        addCard(zoro.id, condition = CardCondition.NEAR_MINT)
+        val before = collection.entries.single()
+        clock.now = Instant.parse("2026-12-16T12:00:00Z")
+
+        val result = changeCondition(before.id, CardCondition.NEAR_MINT)
+
+        assertEquals(ChangeConditionResult.Changed(before), result)
+        assertEquals(before, collection.entries.single())
+    }
+
+    @Test
+    fun changingToAConditionAlreadyOwnedMergesTheCopiesIntoThatEntry() = runTest {
+        addCard(zoro.id, Quantity(2))
+        clock.now = Instant.parse("2026-12-15T08:00:00Z")
+        addCard(zoro.id, Quantity(3), CardCondition.NEAR_MINT)
+        clock.now = Instant.parse("2026-12-16T12:00:00Z")
+
+        val result = changeCondition("entry-1", CardCondition.NEAR_MINT)
+
+        val merged = collection.entries.single()
+        assertEquals(ChangeConditionResult.Merged(merged), result)
+        assertEquals("entry-2", merged.id)
+        assertEquals(CardCondition.NEAR_MINT, merged.condition)
+        assertEquals(Quantity(5), merged.quantity)
+        // The copies have been owned since the older entry was added.
+        assertEquals(Instant.parse("2026-12-14T10:00:00Z"), merged.dateAdded)
+        assertEquals(clock.now, merged.updatedAt)
+    }
+
+    @Test
+    fun mergingKeepsTheFavoriteOfEitherEntry() = runTest {
+        addCard(zoro.id)
+        addCard(zoro.id, condition = CardCondition.NEAR_MINT)
+        collection.update(collection.entries.first { it.id == "entry-1" }.copy(isFavorite = true))
+
+        changeCondition("entry-1", CardCondition.NEAR_MINT)
+
+        assertTrue(collection.entries.single().isFavorite)
+    }
+
+    @Test
+    fun changingTheConditionOnlyMergesEntriesOfTheSameCard() = runTest {
+        addCard(zoro.id)
+        addCard(zoroAltArt.id, condition = CardCondition.NEAR_MINT)
+
+        val result = changeCondition("entry-1", CardCondition.NEAR_MINT)
+
+        assertTrue(result is ChangeConditionResult.Changed)
+        assertEquals(2, collection.entries.size)
+    }
+
+    @Test
+    fun changingTheConditionOfAMissingEntryReportsNotFound() = runTest {
+        assertEquals(
+            ChangeConditionResult.EntryNotFound,
+            changeCondition("missing", CardCondition.DAMAGED),
+        )
     }
 
     @Test
