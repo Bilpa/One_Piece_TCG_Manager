@@ -15,6 +15,8 @@ import com.billp.onepiecetcgmanager.feature.catalog.catalogScreen
 import com.billp.onepiecetcgmanager.feature.collection.CollectionGraph
 import com.billp.onepiecetcgmanager.feature.collection.CollectionRoute
 import com.billp.onepiecetcgmanager.feature.collection.collectionScreen
+import com.billp.onepiecetcgmanager.feature.statistics.StatisticsRoute
+import com.billp.onepiecetcgmanager.feature.statistics.statisticsScreen
 import com.billp.onepiecetcgmanager.feature.scanner.ScanGraph
 import com.billp.onepiecetcgmanager.feature.scanner.ScannerRoute
 import com.billp.onepiecetcgmanager.feature.scanner.scannerScreen
@@ -39,8 +41,10 @@ fun AppNavHost(
             collectionScreen(
                 onCardClick = { cardId -> navController.navigate(CollectionCardDetailsRoute(cardId)) },
                 onBrowseCatalog = onBrowseCatalog,
+                onStatisticsClick = { navController.navigate(StatisticsRoute) },
             )
             collectionCardDetailsScreen(onBack = navController::navigateUp)
+            statisticsScreen(onBack = navController::navigateUp)
         }
         navigation<ScanGraph>(startDestination = ScannerRoute) {
             scannerScreen()

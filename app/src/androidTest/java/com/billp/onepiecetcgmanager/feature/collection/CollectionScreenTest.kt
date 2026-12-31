@@ -145,6 +145,16 @@ class CollectionScreenTest {
     }
 
     @Test
+    fun statisticsButtonOpensTheStatistics() {
+        var opened = 0
+        show(loaded(listOf(owned(zoro, 1))), actions = CollectionActions(onStatisticsClick = { opened++ }))
+
+        composeRule.onNodeWithText(string(R.string.statistics_title)).performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun tappingAnEntryOpensItsCard() {
         val opened = mutableListOf<String>()
         show(loaded(listOf(owned(zoro, 1), owned(law, 1))), actions = CollectionActions(onCardClick = { opened += it }))

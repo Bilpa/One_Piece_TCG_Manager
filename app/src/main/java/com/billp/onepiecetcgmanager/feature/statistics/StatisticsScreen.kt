@@ -175,16 +175,24 @@ private fun SetCompletionSection(sets: List<SetCompletion>) {
     Section(stringResource(R.string.statistics_sets), stringResource(R.string.statistics_sets_note)) {
         sets.forEach { completion ->
             val setLabel = completion.set.label(severalLanguages)
-            // Rounded down, so only a complete set shows 100 %.
+            // Rounded down, so only a complete set shows 100 %; a started set never shows 0 %.
             val percent = completion.ownedCardNumbers * 100 / completion.totalCardNumbers
             BarRow(
                 label = setLabel,
-                value = stringResource(
-                    R.string.statistics_set_progress,
-                    completion.ownedCardNumbers,
-                    completion.totalCardNumbers,
-                    percent,
-                ),
+                value = if (percent == 0) {
+                    stringResource(
+                        R.string.statistics_set_progress_under_one_percent,
+                        completion.ownedCardNumbers,
+                        completion.totalCardNumbers,
+                    )
+                } else {
+                    stringResource(
+                        R.string.statistics_set_progress,
+                        completion.ownedCardNumbers,
+                        completion.totalCardNumbers,
+                        percent,
+                    )
+                },
                 fraction = completion.fraction,
                 description = pluralStringResource(
                     R.plurals.statistics_set_description,

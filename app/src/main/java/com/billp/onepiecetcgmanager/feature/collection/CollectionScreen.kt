@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -26,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,6 +74,7 @@ private val MIN_TILE_WIDTH = 104.dp
 fun CollectionScreen(
     onCardClick: (cardId: String) -> Unit,
     onBrowseCatalog: () -> Unit,
+    onStatisticsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CollectionViewModel = hiltViewModel(),
 ) {
@@ -92,6 +97,7 @@ fun CollectionScreen(
             onDisplayModeSelected = viewModel::onDisplayModeSelected,
             onCardClick = onCardClick,
             onBrowseCatalog = onBrowseCatalog,
+            onStatisticsClick = onStatisticsClick,
         ),
         modifier = modifier,
     )
@@ -108,6 +114,7 @@ data class CollectionActions(
     val onFavoritesOnlyToggled: () -> Unit = {},
     val onConditionToggled: (CardCondition) -> Unit = {},
     val onSortSelected: (CollectionSort) -> Unit = {},
+    val onStatisticsClick: () -> Unit = {},
     val onClearFilters: () -> Unit = {},
     val onDisplayModeSelected: (CardDisplayMode) -> Unit = {},
     val onCardClick: (cardId: String) -> Unit = {},
@@ -162,7 +169,21 @@ private fun LoadedCollection(
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
         )
-        Summary(uiState.summary, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp),
+        ) {
+            Summary(uiState.summary, Modifier.weight(1f))
+            TextButton(onClick = actions.onStatisticsClick) {
+                Icon(
+                    painterResource(R.drawable.ic_bar_chart),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.statistics_title))
+            }
+        }
         // The toggle stays in view while the chips scroll.
         Row(verticalAlignment = Alignment.CenterVertically) {
             CardFilterBar(
