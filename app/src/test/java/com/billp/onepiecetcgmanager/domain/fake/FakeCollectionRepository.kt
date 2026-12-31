@@ -58,6 +58,9 @@ class FakeCollectionRepository(
     override suspend fun update(entry: CollectionEntry) {
         checkWritable()
         check(getEntry(entry.id) != null) { "Unknown entry ${entry.id}" }
+        check(findEntry(entry.cardId, entry.condition)?.id.let { it == null || it == entry.id }) {
+            "Duplicate entry for ${entry.cardId} / ${entry.condition}"
+        }
         entriesFlow.update { all -> all.map { if (it.id == entry.id) entry else it } }
     }
 
