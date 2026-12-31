@@ -27,13 +27,20 @@ class CollectionQueryTest {
     )
     private val zoroJapanese = testCard(id = "jp:OP01-001", name = "ロロノア・ゾロ", setId = "jp:550101", rarity = null)
 
-    private fun owned(card: Card, addedSecond: Long, quantity: Int = 1, condition: CardCondition = CardCondition.UNKNOWN) =
+    private fun owned(
+        card: Card,
+        addedSecond: Long,
+        quantity: Int = 1,
+        condition: CardCondition = CardCondition.UNKNOWN,
+        isFavorite: Boolean = false,
+    ) =
         CollectionEntryWithCard(
             entry = CollectionEntry(
                 id = "${card.id}/$condition",
                 cardId = card.id,
                 quantity = Quantity(quantity),
                 condition = condition,
+                isFavorite = isFavorite,
                 dateAdded = Instant.ofEpochSecond(addedSecond),
                 updatedAt = Instant.ofEpochSecond(addedSecond),
             ),
@@ -42,7 +49,7 @@ class CollectionQueryTest {
 
     private val zoroOwned = owned(zoro, addedSecond = 1, quantity = 2)
     private val zoroDamaged = owned(zoro, addedSecond = 5, condition = CardCondition.DAMAGED)
-    private val lawOwned = owned(law, addedSecond = 3)
+    private val lawOwned = owned(law, addedSecond = 3, condition = CardCondition.NEAR_MINT, isFavorite = true)
     private val namiOwned = owned(nami, addedSecond = 2)
     private val zoroJapaneseOwned = owned(zoroJapanese, addedSecond = 4, quantity = 3)
     private val all = listOf(zoroOwned, zoroDamaged, lawOwned, namiOwned, zoroJapaneseOwned)
@@ -78,6 +85,29 @@ class CollectionQueryTest {
         assertEquals(
             listOf(lawOwned.entry.id, namiOwned.entry.id),
             ids(CollectionQuery(rarities = setOf(Rarity.SuperRare, Rarity.Unknown("Mythic")), sort = CollectionSort.NUMBER)),
+        )
+    }
+
+    @Test
+    fun favoritesOnlyKeepsFavoriteEntries() {
+        assertEquals(listOf(lawOwned.entry.id), ids(CollectionQuery(favoritesOnly = true)))
+    }
+
+    @Test
+    fun conditionFilterMatchesTheEntrysCondition() {
+        assertEquals(listOf(zoroDamaged.entry.id), ids(CollectionQuery(conditions = setOf(CardCondition.DAMAGED))))
+        assertEquals(
+            listOf(zoroDamaged.entry.id, lawOwned.entry.id),
+            ids(CollectionQuery(conditions = setOf(CardCondition.DAMAGED, CardCondition.NEAR_MINT))),
+        )
+        // "Not specified" is a choice of its own.
+        assertEquals(
+            listOf(zoroJapaneseOwned.entry.id, namiOwned.entry.id, zoroOwned.entry.id),
+            ids(CollectionQuery(conditions = setOf(CardCondition.UNKNOWN))),
+        )
+        assertEquals(
+            emptyList<String>(),
+            ids(CollectionQuery(conditions = setOf(CardCondition.DAMAGED), favoritesOnly = true)),
         )
     }
 

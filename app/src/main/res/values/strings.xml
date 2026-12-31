@@ -77,6 +77,8 @@
     <string name="filter_color">Color</string>
     <string name="filter_rarity">Rarity</string>
     <string name="filter_type">Type</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_condition">Condition</string>
     <!-- Filter chip with its single selected value, e.g. "Color: Red". -->
     <string name="filter_with_value">%1$s: %2$s</string>
     <!-- Filter chip with the number of selected values, e.g. "Color (2)". -->

@@ -24,8 +24,9 @@ import com.billp.onepiecetcgmanager.domain.model.CardType
 import com.billp.onepiecetcgmanager.domain.model.Rarity
 
 /**
- * A scrollable row of card filters: language, set, color, rarity and type, followed by
- * [trailingContent] (for example a sort control) and, when [showClear], a clear button.
+ * A scrollable row of card filters: [leadingContent], then language, set, color, rarity and type,
+ * followed by [trailingContent] (for example more filters and a sort control) and, when
+ * [showClear], a clear button.
  *
  * @param sets The sets to offer; sets of several languages are labeled with their language.
  */
@@ -46,6 +47,7 @@ fun CardFilterBar(
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    leadingContent: @Composable () -> Unit = {},
     trailingContent: @Composable () -> Unit = {},
 ) {
     Row(
@@ -55,6 +57,7 @@ fun CardFilterBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leadingContent()
         LanguageFilter(language, onLanguageSelected)
         SetFilter(sets, selectedSetId, onSetSelected)
         MultipleChoiceFilter(
@@ -144,7 +147,7 @@ private fun SetFilter(
 
 /** A filter where any number of [options] can be selected; the menu stays open while toggling. */
 @Composable
-private fun <T> MultipleChoiceFilter(
+internal fun <T> MultipleChoiceFilter(
     name: String,
     options: List<T>,
     selected: Set<T>,

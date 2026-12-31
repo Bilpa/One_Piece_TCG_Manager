@@ -196,6 +196,28 @@ class CollectionScreenTest {
     }
 
     @Test
+    fun favoritesChipTogglesTheFavoritesFilter() {
+        var toggled = 0
+        show(loaded(listOf(owned(zoro, 1))), actions = CollectionActions(onFavoritesOnlyToggled = { toggled++ }))
+
+        composeRule.onNodeWithText(string(R.string.filter_favorites)).performScrollTo().performClick()
+
+        assertEquals(1, toggled)
+    }
+
+    @Test
+    fun conditionMenuOffersNotSpecifiedAndEachGrade() {
+        val conditions = mutableListOf<CardCondition>()
+        show(loaded(listOf(owned(zoro, 1))), actions = CollectionActions(onConditionToggled = { conditions += it }))
+
+        composeRule.onNodeWithText(string(R.string.filter_condition)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.condition_not_specified)).performClick()
+        composeRule.onNodeWithText(string(R.string.condition_damaged)).performClick()
+
+        assertEquals(listOf(CardCondition.UNKNOWN, CardCondition.DAMAGED), conditions)
+    }
+
+    @Test
     fun sortMenuOffersDateAdded() {
         val sorts = mutableListOf<CollectionSort>()
         show(loaded(listOf(owned(zoro, 1))), actions = CollectionActions(onSortSelected = { sorts += it }))

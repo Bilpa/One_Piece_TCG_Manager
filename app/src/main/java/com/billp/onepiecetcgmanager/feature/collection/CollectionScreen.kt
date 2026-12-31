@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,7 +19,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,9 +46,13 @@ import com.billp.onepiecetcgmanager.core.designsystem.component.SearchField
 import com.billp.onepiecetcgmanager.core.designsystem.component.SortChip
 import com.billp.onepiecetcgmanager.core.ui.CardFilterBar
 import com.billp.onepiecetcgmanager.core.ui.CardListItem
+import com.billp.onepiecetcgmanager.core.ui.CONDITION_CHOICES
 import com.billp.onepiecetcgmanager.core.ui.CardTile
+import com.billp.onepiecetcgmanager.core.ui.MultipleChoiceFilter
+import com.billp.onepiecetcgmanager.core.ui.choiceLabel
 import com.billp.onepiecetcgmanager.core.ui.shortLabel
 import com.billp.onepiecetcgmanager.domain.model.CardColor
+import com.billp.onepiecetcgmanager.domain.model.CardCondition
 import com.billp.onepiecetcgmanager.domain.model.CardDisplayMode
 import com.billp.onepiecetcgmanager.domain.model.CardLanguage
 import com.billp.onepiecetcgmanager.domain.model.CardSet
@@ -76,6 +85,8 @@ fun CollectionScreen(
             onColorToggled = viewModel::onColorToggled,
             onRarityToggled = viewModel::onRarityToggled,
             onCardTypeToggled = viewModel::onCardTypeToggled,
+            onFavoritesOnlyToggled = viewModel::onFavoritesOnlyToggled,
+            onConditionToggled = viewModel::onConditionToggled,
             onSortSelected = viewModel::onSortSelected,
             onClearFilters = viewModel::onClearFilters,
             onDisplayModeSelected = viewModel::onDisplayModeSelected,
@@ -94,6 +105,8 @@ data class CollectionActions(
     val onColorToggled: (CardColor) -> Unit = {},
     val onRarityToggled: (Rarity) -> Unit = {},
     val onCardTypeToggled: (CardType) -> Unit = {},
+    val onFavoritesOnlyToggled: () -> Unit = {},
+    val onConditionToggled: (CardCondition) -> Unit = {},
     val onSortSelected: (CollectionSort) -> Unit = {},
     val onClearFilters: () -> Unit = {},
     val onDisplayModeSelected: (CardDisplayMode) -> Unit = {},
@@ -170,7 +183,17 @@ private fun LoadedCollection(
                     .weight(1f)
                     .padding(vertical = 8.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+                leadingContent = {
+                    FavoritesFilter(uiState.filters.favoritesOnly, actions.onFavoritesOnlyToggled)
+                },
                 trailingContent = {
+                    MultipleChoiceFilter(
+                        name = stringResource(R.string.filter_condition),
+                        options = CONDITION_CHOICES,
+                        selected = uiState.filters.conditions,
+                        onToggled = actions.onConditionToggled,
+                        optionLabel = { it.choiceLabel() },
+                    )
                     SortChip(
                         selected = uiState.filters.sort,
                         options = CollectionSort.entries,
@@ -270,6 +293,23 @@ private fun EntryList(
             )
         }
     }
+}
+
+/** Switches between all cards and favorites only. */
+@Composable
+private fun FavoritesFilter(selected: Boolean, onToggle: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onToggle,
+        label = { Text(stringResource(R.string.filter_favorites)) },
+        leadingIcon = {
+            Icon(
+                painterResource(if (selected) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
+                contentDescription = null,
+                modifier = Modifier.size(FilterChipDefaults.IconSize),
+            )
+        },
+    )
 }
 
 @Composable
