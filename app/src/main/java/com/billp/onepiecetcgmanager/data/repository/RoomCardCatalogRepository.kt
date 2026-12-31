@@ -65,6 +65,9 @@ class RoomCardCatalogRepository @Inject constructor(
     override suspend fun cardsByNumber(cardNumber: String): List<Card> =
         cardDao.getCardsByNumber(cardNumber).map { it.toDomain() }
 
+    override suspend fun cardNumberCounts(setIds: Set<String>): Map<String, Int> =
+        cardDao.getCardNumberCounts(setIds).associate { it.setId to it.cardNumbers }
+
     override suspend fun getSet(id: String): CardSet? = cardSetDao.getSet(id)?.toDomain()
 
     override fun observeSets(language: CardLanguage): Flow<List<CardSet>> =

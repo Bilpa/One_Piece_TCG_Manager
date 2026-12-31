@@ -9,6 +9,7 @@ import androidx.room.Upsert
 import com.billp.onepiecetcgmanager.data.local.entity.CardColorEntity
 import com.billp.onepiecetcgmanager.data.local.entity.CardEntity
 import com.billp.onepiecetcgmanager.data.local.entity.CardWithColors
+import com.billp.onepiecetcgmanager.data.local.entity.SetCardNumberCount
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -65,6 +66,12 @@ interface CardDao {
     @Transaction
     @Query("SELECT * FROM cards WHERE cardNumber = :cardNumber AND isArchived = 0 ORDER BY id")
     suspend fun getCardsByNumber(cardNumber: String): List<CardWithColors>
+
+    @Query(
+        "SELECT setId, COUNT(DISTINCT cardNumber) AS cardNumbers FROM cards " +
+            "WHERE setId IN (:setIds) GROUP BY setId",
+    )
+    suspend fun getCardNumberCounts(setIds: Collection<String>): List<SetCardNumberCount>
 
     @Upsert
     suspend fun upsertCards(cards: List<CardEntity>)

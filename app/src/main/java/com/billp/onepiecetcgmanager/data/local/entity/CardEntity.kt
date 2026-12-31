@@ -59,6 +59,12 @@ data class CardColorEntity(
     val position: Int,
 )
 
+/** The number of distinct card numbers in one set. */
+data class SetCardNumberCount(
+    val setId: String,
+    val cardNumbers: Int,
+)
+
 data class CardWithColors(
     @Embedded val card: CardEntity,
     @Relation(parentColumn = "id", entityColumn = "cardId")

@@ -44,6 +44,11 @@ class FakeCardCatalogRepository(
     override suspend fun cardsByNumber(cardNumber: String): List<Card> =
         cards.value.filter { it.cardNumber == cardNumber && !it.isArchived }.sortedBy { it.id }
 
+    override suspend fun cardNumberCounts(setIds: Set<String>): Map<String, Int> =
+        cards.value.filter { it.setId in setIds }
+            .groupBy { checkNotNull(it.setId) }
+            .mapValues { (_, cards) -> cards.map { it.cardNumber }.distinct().size }
+
     override suspend fun getSet(id: String): CardSet? = sets.value.firstOrNull { it.id == id }
 
     override fun observeSets(language: CardLanguage): Flow<List<CardSet>> =
