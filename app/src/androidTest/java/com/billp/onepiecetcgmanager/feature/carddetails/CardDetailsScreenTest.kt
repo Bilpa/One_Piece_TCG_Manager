@@ -183,7 +183,7 @@ class CardDetailsScreenTest {
     fun aCardThatIsNotOwnedHasNoFavoriteButton() {
         show(loaded())
 
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_favorite)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(string(R.string.card_favorite)).assertDoesNotExist()
     }
 
     @Test
@@ -191,7 +191,7 @@ class CardDetailsScreenTest {
         val changes = mutableListOf<Boolean>()
         show(loaded(entry(1)), CardDetailsActions(onFavoriteChange = { changes += it }))
 
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_favorite))
+        composeRule.onNodeWithContentDescription(string(R.string.card_favorite))
             .assertIsDisplayed()
             .assertIsOff()
             .performClick()
@@ -204,7 +204,7 @@ class CardDetailsScreenTest {
         val changes = mutableListOf<Boolean>()
         show(loaded(entry(1).copy(isFavorite = true)), CardDetailsActions(onFavoriteChange = { changes += it }))
 
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_favorite))
+        composeRule.onNodeWithContentDescription(string(R.string.card_favorite))
             .assertIsOn()
             .performClick()
 

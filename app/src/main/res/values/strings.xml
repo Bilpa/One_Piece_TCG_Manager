@@ -59,6 +59,7 @@
     <!-- Card tiles -->
     <!-- Owned quantity badge, e.g. "×3". -->
     <string name="card_owned_badge">×%1$d</string>
+    <string name="card_favorite">Favorite</string>
     <plurals name="card_owned_description">
         <item quantity="one">%d copy owned</item>
         <item quantity="other">%d copies owned</item>
@@ -151,7 +152,6 @@
     </plurals>
     <string name="card_details_update_failed">Your collection could not be updated.</string>
     <string name="card_details_condition">Condition</string>
-    <string name="card_details_favorite">Favorite</string>
     <string name="card_details_change_condition">Change condition</string>
     <string name="card_details_add_other_condition">Add copies in another condition</string>
     <plurals name="card_details_copies_combined">

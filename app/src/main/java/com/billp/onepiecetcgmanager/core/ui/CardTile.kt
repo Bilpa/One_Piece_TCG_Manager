@@ -34,6 +34,7 @@ const val CARD_TILE_TAG = "cardTile"
  *
  * @param ownedQuantity Owned copies; 0 when the card is not in the collection.
  * @param condition The condition of the copies the tile stands for; null for a catalog card.
+ * @param isFavorite Whether to mark the card as a favorite.
  * @param onClick Null when the tile cannot be opened.
  */
 @Composable
@@ -42,6 +43,7 @@ fun CardTile(
     ownedQuantity: Int,
     modifier: Modifier = Modifier,
     condition: CardCondition? = null,
+    isFavorite: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     Column(
@@ -54,6 +56,7 @@ fun CardTile(
             CardImage(card = card, contentDescription = null, modifier = Modifier.fillMaxWidth())
             LanguageBadge(card.language, Modifier.align(Alignment.TopStart).padding(4.dp))
             condition?.let { ConditionBadge(it, Modifier.align(Alignment.BottomStart).padding(4.dp)) }
+            if (isFavorite) FavoriteBadge(Modifier.align(Alignment.BottomEnd).padding(4.dp))
             if (ownedQuantity > 0) {
                 OwnedBadge(ownedQuantity, Modifier.align(Alignment.TopEnd).padding(4.dp))
             }

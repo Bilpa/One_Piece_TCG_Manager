@@ -237,6 +237,7 @@ private fun EntryGrid(
                 card = card,
                 ownedQuantity = entry.quantity.value,
                 condition = entry.condition,
+                isFavorite = entry.isFavorite,
                 onClick = { onCardClick(card.id) },
             )
         }
@@ -264,6 +265,7 @@ private fun EntryList(
                 setLabel = card.setId?.let(setLabels::get),
                 ownedQuantity = entry.quantity.value,
                 condition = entry.condition,
+                isFavorite = entry.isFavorite,
                 onClick = { onCardClick(card.id) },
             )
         }

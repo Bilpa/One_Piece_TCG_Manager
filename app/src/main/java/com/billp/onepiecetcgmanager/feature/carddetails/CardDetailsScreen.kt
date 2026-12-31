@@ -217,7 +217,7 @@ private fun FavoriteButton(isFavorite: Boolean, onFavoriteChange: (Boolean) -> U
     IconToggleButton(checked = isFavorite, onCheckedChange = onFavoriteChange) {
         Icon(
             painterResource(if (isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
-            contentDescription = stringResource(R.string.card_details_favorite),
+            contentDescription = stringResource(R.string.card_favorite),
         )
     }
 }

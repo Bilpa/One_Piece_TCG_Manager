@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -46,12 +47,18 @@ class CollectionScreenTest {
     private val zoro = testCard("en:OP01-001", name = "Roronoa Zoro")
     private val law = testCard("en:OP01-002", name = "Trafalgar Law")
 
-    private fun owned(card: Card, quantity: Int, condition: CardCondition = CardCondition.UNKNOWN) = CollectionEntryWithCard(
+    private fun owned(
+        card: Card,
+        quantity: Int,
+        condition: CardCondition = CardCondition.UNKNOWN,
+        isFavorite: Boolean = false,
+    ) = CollectionEntryWithCard(
         entry = CollectionEntry(
             id = "${card.id}/$condition",
             cardId = card.id,
             quantity = Quantity(quantity),
             condition = condition,
+            isFavorite = isFavorite,
             dateAdded = Instant.EPOCH,
             updatedAt = Instant.EPOCH,
         ),
@@ -115,6 +122,26 @@ class CollectionScreenTest {
         composeRule.onNodeWithText("LP", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onAllNodesWithContentDescription(string(R.string.condition_unknown), useUnmergedTree = true)
             .assertCountEquals(0)
+    }
+
+    @Test
+    fun onlyFavoriteTilesShowAHeart() {
+        show(loaded(listOf(owned(zoro, 2, isFavorite = true), owned(law, 1))))
+
+        composeRule.onAllNodesWithContentDescription(string(R.string.card_favorite), useUnmergedTree = true)
+            .assertCountEquals(1)
+            .onFirst()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun onlyFavoriteListRowsShowAHeart() {
+        show(loaded(listOf(owned(zoro, 2), owned(law, 1, isFavorite = true)), displayMode = CardDisplayMode.LIST))
+
+        composeRule.onAllNodesWithContentDescription(string(R.string.card_favorite), useUnmergedTree = true)
+            .assertCountEquals(1)
+            .onFirst()
+            .assertIsDisplayed()
     }
 
     @Test
