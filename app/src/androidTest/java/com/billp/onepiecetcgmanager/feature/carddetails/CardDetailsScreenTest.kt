@@ -2,6 +2,8 @@ package com.billp.onepiecetcgmanager.feature.carddetails
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -175,6 +177,38 @@ class CardDetailsScreenTest {
         composeRule.onNodeWithText(string(R.string.card_details_add)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.card_details_not_owned)).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.condition_unknown)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aCardThatIsNotOwnedHasNoFavoriteButton() {
+        show(loaded())
+
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_favorite)).assertDoesNotExist()
+    }
+
+    @Test
+    fun anOwnedCardCanBeMarkedAsAFavorite() {
+        val changes = mutableListOf<Boolean>()
+        show(loaded(entry(1)), CardDetailsActions(onFavoriteChange = { changes += it }))
+
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_favorite))
+            .assertIsDisplayed()
+            .assertIsOff()
+            .performClick()
+
+        assertEquals(listOf(true), changes)
+    }
+
+    @Test
+    fun aFavoriteCanBeUnmarked() {
+        val changes = mutableListOf<Boolean>()
+        show(loaded(entry(1).copy(isFavorite = true)), CardDetailsActions(onFavoriteChange = { changes += it }))
+
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_favorite))
+            .assertIsOn()
+            .performClick()
+
+        assertEquals(listOf(false), changes)
     }
 
     @Test

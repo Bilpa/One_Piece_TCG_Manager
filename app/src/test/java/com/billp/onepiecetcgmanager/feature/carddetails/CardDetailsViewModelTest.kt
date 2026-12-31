@@ -16,6 +16,7 @@ import com.billp.onepiecetcgmanager.domain.usecase.AddCardToCollection
 import com.billp.onepiecetcgmanager.domain.usecase.ChangeEntryCondition
 import com.billp.onepiecetcgmanager.domain.usecase.ObserveCardDetails
 import com.billp.onepiecetcgmanager.domain.usecase.RemoveCollectionEntry
+import com.billp.onepiecetcgmanager.domain.usecase.SetCardFavorite
 import com.billp.onepiecetcgmanager.domain.usecase.UpdateCollectionEntryQuantity
 import com.billp.onepiecetcgmanager.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +25,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
@@ -50,6 +53,7 @@ class CardDetailsViewModelTest {
         updateCollectionEntryQuantity = UpdateCollectionEntryQuantity(collection, transactions, clock),
         removeCollectionEntry = RemoveCollectionEntry(collection),
         changeEntryCondition = ChangeEntryCondition(collection, transactions, clock),
+        setCardFavorite = SetCardFavorite(collection, transactions, clock),
     )
 
     /** Creates the ViewModel and keeps its state subscribed, as a visible screen does. */
@@ -150,6 +154,33 @@ class CardDetailsViewModelTest {
 
         viewModel.onMessageShown()
         assertNull(viewModel.loaded.message)
+    }
+
+    @Test
+    fun favoritingMarksEveryEntryAndUnfavoritingClearsThem() = runTest {
+        own(2)
+        own(1, CardCondition.NEAR_MINT)
+        val viewModel = observedViewModel()
+        assertFalse(viewModel.loaded.details.isFavorite)
+
+        viewModel.onFavoriteChange(true)
+        assertTrue(viewModel.loaded.details.entries.all { it.isFavorite })
+        assertTrue(viewModel.loaded.details.isFavorite)
+
+        viewModel.onFavoriteChange(false)
+        assertFalse(viewModel.loaded.details.entries.any { it.isFavorite })
+        assertNull(viewModel.loaded.message)
+    }
+
+    @Test
+    fun favoritingACardRemovedElsewhereIsReported() = runTest {
+        val entry = own(1)
+        val viewModel = observedViewModel()
+        collection.delete(entry.id)
+
+        viewModel.onFavoriteChange(true)
+
+        assertEquals(CardDetailsMessage.UpdateFailed, viewModel.loaded.message)
     }
 
     @Test

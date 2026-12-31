@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -110,6 +111,7 @@ fun CardDetailsScreen(
             onDecrement = viewModel::onDecrement,
             onRemove = viewModel::onRemove,
             onConditionChange = viewModel::onConditionChange,
+            onFavoriteChange = viewModel::onFavoriteChange,
             onConfirmRemoval = viewModel::onConfirmRemoval,
             onDismissRemoval = viewModel::onDismissRemoval,
             onMessageShown = viewModel::onMessageShown,
@@ -126,6 +128,7 @@ data class CardDetailsActions(
     val onDecrement: (CollectionEntry) -> Unit = {},
     val onRemove: (CollectionEntry) -> Unit = {},
     val onConditionChange: (CollectionEntry, CardCondition) -> Unit = { _, _ -> },
+    val onFavoriteChange: (isFavorite: Boolean) -> Unit = {},
     val onConfirmRemoval: () -> Unit = {},
     val onDismissRemoval: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
@@ -164,6 +167,12 @@ fun CardDetailsScreen(
                         )
                     }
                 },
+                actions = {
+                    val details = (uiState as? CardDetailsUiState.Loaded)?.details
+                    if (details != null && details.ownedQuantity > 0) {
+                        FavoriteButton(details.isFavorite, actions.onFavoriteChange)
+                    }
+                },
                 windowInsets = WindowInsets(0),
             )
         },
@@ -199,6 +208,17 @@ fun CardDetailsScreen(
                 }
             }
         }
+    }
+}
+
+/** A heart that marks the card as a favorite; read out as "Favorite" with its on or off state. */
+@Composable
+private fun FavoriteButton(isFavorite: Boolean, onFavoriteChange: (Boolean) -> Unit) {
+    IconToggleButton(checked = isFavorite, onCheckedChange = onFavoriteChange) {
+        Icon(
+            painterResource(if (isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
+            contentDescription = stringResource(R.string.card_details_favorite),
+        )
     }
 }
 

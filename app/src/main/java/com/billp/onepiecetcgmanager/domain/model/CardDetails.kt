@@ -14,4 +14,8 @@ data class CardDetails(
     /** Owned copies across all conditions. */
     val ownedQuantity: Int
         get() = entries.sumOf { it.quantity.value }
+
+    /** Whether the card is a favorite; only an owned card can be one. */
+    val isFavorite: Boolean
+        get() = entries.any { it.isFavorite }
 }
