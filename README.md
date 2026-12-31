@@ -29,6 +29,8 @@ valuation.
 - Mark cards as favorites.
 - Search, filter and sort the collection, including by favorites and
   condition, with a summary of cards and copies.
+- See collection statistics: copies by language, rarity, color and
+  condition, and how complete each of your sets is.
 - Images of owned cards are saved on the device for offline use.
 - The catalog can be updated with newer card data from within the app.
 - Works offline; no account needed.
@@ -36,17 +38,16 @@ valuation.
 <p>
   <img src="docs/screenshots/catalog.png" width="240" alt="Catalog search results in a grid">
   <img src="docs/screenshots/card-details.png" width="240" alt="Card details with owned copies in two conditions, marked as a favorite">
-  <img src="docs/screenshots/collection.png" width="240" alt="Collection with owned counts, condition badges and favorite hearts">
+  <img src="docs/screenshots/collection.png" width="240" alt="Collection with owned counts, condition badges, favorite hearts and a Statistics button">
 </p>
 <p>
   <img src="docs/screenshots/scanner.png" width="240" alt="Scanner with a card in the frame">
   <img src="docs/screenshots/scan-result.png" width="240" alt="Scan result carousel with quantity and add">
   <img src="docs/screenshots/manual-search.png" width="240" alt="Manual search filled in with the read card number">
 </p>
-
-Planned:
-
-- Collection statistics.
+<p>
+  <img src="docs/screenshots/statistics.png" width="240" alt="Collection statistics with copies by language, rarity and color">
+</p>
 
 ## Technology
 
@@ -99,8 +100,8 @@ camera; the rest of the app works without one.
 ## Project Status
 
 Early development. Catalog browsing, collection management (including
-card condition and favorites) and card scanning work; statistics and
-release preparation are next.
+card condition, favorites and statistics) and card scanning work;
+release preparation is next.
 Features and technical decisions may change.
 
 ## Disclaimer
