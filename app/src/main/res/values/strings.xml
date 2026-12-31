@@ -239,4 +239,24 @@
     <!-- After adding a scanned card, e.g. "Added 2 × Roronoa Zoro". -->
     <string name="scanner_added">Added %1$d × %2$s</string>
     <string name="scanner_add_failed">The card could not be added. Try again.</string>
+
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_load_failed">Your collection could not be read.</string>
+    <string name="statistics_empty">Nothing to count yet. Add cards to your collection to see its statistics here.</string>
+    <string name="statistics_languages">Languages</string>
+    <string name="statistics_rarities">Rarities</string>
+    <string name="statistics_colors">Colors</string>
+    <string name="statistics_colors_note">A card of several colors counts toward each of them.</string>
+    <string name="statistics_conditions">Conditions</string>
+    <string name="statistics_no_rarity">No rarity</string>
+    <string name="statistics_sets">Set completion</string>
+    <string name="statistics_sets_note">Counted by card number: alternate arts and other printings of a number count once.</string>
+    <!-- Owned and total card numbers of a set, then the owned percentage. -->
+    <string name="statistics_set_progress">%1$d / %2$d (%3$d%%)</string>
+    <plurals name="statistics_set_description">
+        <item quantity="one">%1$s: %2$d of %3$d card number</item>
+        <item quantity="other">%1$s: %2$d of %3$d card numbers</item>
+    </plurals>
+    <!-- A group of a breakdown and its copies, such as "Red: 11 copies". -->
+    <string name="statistics_count_description">%1$s: %2$s</string>
 </resources>
