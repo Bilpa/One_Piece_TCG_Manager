@@ -23,7 +23,9 @@ valuation.
   card number or name and suggests matching printings. You can choose
   between them, search the catalog yourself, or retake the photo.
   Nothing is added until you confirm.
-- Add cards to a personal collection and track quantities.
+- Add cards to a personal collection and track quantities and
+  condition (Near Mint to Damaged). Copies in different conditions
+  are kept apart.
 - Search, filter and sort the collection, with a summary of cards and
   copies.
 - Images of owned cards are saved on the device for offline use.
@@ -32,8 +34,8 @@ valuation.
 
 <p>
   <img src="docs/screenshots/catalog.png" width="240" alt="Catalog search results in a grid">
-  <img src="docs/screenshots/card-details.png" width="240" alt="Card details with the owned quantity">
-  <img src="docs/screenshots/collection.png" width="240" alt="Collection with its summary and owned counts">
+  <img src="docs/screenshots/card-details.png" width="240" alt="Card details with owned copies in two conditions">
+  <img src="docs/screenshots/collection.png" width="240" alt="Collection with owned counts and condition badges">
 </p>
 <p>
   <img src="docs/screenshots/scanner.png" width="240" alt="Scanner with a card in the frame">
@@ -43,7 +45,7 @@ valuation.
 
 Planned:
 
-- Condition editing and favorites.
+- Favorites.
 - Collection statistics.
 
 ## Technology
@@ -96,8 +98,9 @@ camera; the rest of the app works without one.
 
 ## Project Status
 
-Early development. Catalog browsing, collection management and card
-scanning work; collection refinement and release preparation are next.
+Early development. Catalog browsing, collection management (including
+card condition) and card scanning work; favorites, statistics and
+release preparation are next.
 Features and technical decisions may change.
 
 ## Disclaimer
