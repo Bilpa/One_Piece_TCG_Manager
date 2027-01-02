@@ -14,8 +14,13 @@ data object CollectionRoute
 fun NavGraphBuilder.collectionScreen(
     onCardClick: (cardId: String) -> Unit,
     onBrowseCatalog: () -> Unit,
+    onStatisticsClick: () -> Unit,
 ) {
     composable<CollectionRoute> {
-        CollectionScreen(onCardClick = onCardClick, onBrowseCatalog = onBrowseCatalog)
+        CollectionScreen(
+            onCardClick = onCardClick,
+            onBrowseCatalog = onBrowseCatalog,
+            onStatisticsClick = onStatisticsClick,
+        )
     }
 }

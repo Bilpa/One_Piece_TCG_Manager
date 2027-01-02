@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -128,6 +129,31 @@ class OnePieceTcgManagerAppTest {
         removeAllCopiesOfOpenCard()
     }
 
+    @Test
+    fun statisticsOpenFromTheCollectionInsideTheCollectionTab() {
+        openFirstCatalogCard()
+        composeRule.onNodeWithText(string(R.string.card_details_add)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.action_add)).performClick()
+
+        composeRule.onNodeWithText(string(R.string.nav_collection)).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(cardItem).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(string(R.string.statistics_title)).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(string(R.string.statistics_languages)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(string(R.string.nav_collection)).assertIsSelected()
+
+        composeRule.onNodeWithContentDescription(string(R.string.action_back)).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(cardItem).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodes(cardItem).onFirst().performClick()
+        waitForCardDetails()
+        removeAllCopiesOfOpenCard()
+    }
+
     /** The collection shows either its empty state or its search field, depending on its content. */
     private fun assertCollectionScreenShown() {
         composeRule.onNode(
@@ -149,10 +175,12 @@ class OnePieceTcgManagerAppTest {
     private fun removeAllCopiesOfOpenCard() {
         val removeCopy = hasContentDescription(string(R.string.card_details_remove_copy))
         while (composeRule.onAllNodes(removeCopy).fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNode(removeCopy).performClick()
+            composeRule.onNode(removeCopy).performScrollTo().performClick()
             composeRule.waitForIdle()
         }
-        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_entry)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.card_details_remove_entry))
+            .performScrollTo()
+            .performClick()
         composeRule.onNodeWithText(string(R.string.action_remove)).performClick()
         composeRule.onNodeWithText(string(R.string.card_details_not_owned)).performScrollTo().assertIsDisplayed()
     }

@@ -29,6 +29,12 @@ interface CardCatalogRepository {
      */
     suspend fun cardsByNumber(cardNumber: String): List<Card>
 
+    /**
+     * Distinct card numbers per set, for the sets in [setIds], counting archived cards too. Sets
+     * without cards are absent.
+     */
+    suspend fun cardNumberCounts(setIds: Set<String>): Map<String, Int>
+
     /** The set with [id], or null if there is none. */
     suspend fun getSet(id: String): CardSet?
 

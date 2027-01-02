@@ -76,6 +76,16 @@ class RoomCardCatalogRepositoryTest {
     }
 
     @Test
+    fun cardNumberCountsCountDistinctNumbersPerSetIncludingArchivedCards() = runTest {
+        // en:569101 holds OP01-001 (twice, with its alternate art), OP01-002 and the archived OP01-003.
+        assertEquals(
+            mapOf("en:569101" to 3, "en:569001" to 1),
+            repository.cardNumberCounts(setOf("en:569101", "en:569001", "en:000000")),
+        )
+        assertEquals(emptyMap<String, Int>(), repository.cardNumberCounts(setOf("en:000000")))
+    }
+
+    @Test
     fun cardsByNumberMatchesTheWholeNumberOnly() = runTest {
         // OP01-003 is archived; a partial number matches nothing.
         assertEquals(emptyList<String>(), repository.cardsByNumber("OP01-003").map { it.id })
